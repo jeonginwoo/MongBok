@@ -32,8 +32,6 @@ let globalBadgesCache = null;
 export default function useTwitchChat(channelId) {
   const [chatList, setChatList] = useState([]);
   const pendingChatListRef = useRef([]);
-  const isUnloadingRef = useRef(false);
-  const isRefreshingRef = useRef(false);
   const [webSocketBuster, setWebSocketBuster] = useState(0);
   const messageCounterRef = useRef(0);
 
@@ -285,14 +283,11 @@ export default function useTwitchChat(channelId) {
       ws.send("CAP REQ :twitch.tv/membership twitch.tv/tags twitch.tv/commands");
       ws.send("PASS SCHMOOPIIE");
       ws.send(`NICK justinfan${75837 + Math.floor(Math.random() * 10000)}`);
-      isRefreshingRef.current = false;
     };
 
     ws.onclose = () => {
       if (!isCurrent) return;
-      if (!isUnloadingRef.current && !isRefreshingRef.current) {
-        updateStatus("disconnected");
-      }
+      updateStatus("disconnected");
     };
 
     ws.onerror = () => {
@@ -342,18 +337,12 @@ export default function useTwitchChat(channelId) {
 
     return () => {
       isCurrent = false;
-      isRefreshingRef.current = true;
       worker.postMessage("stop");
       worker.terminate();
       ws.close();
     };
   }, [channelId, webSocketBuster]);
 
-  useEffect(() => {
-    return () => {
-      isUnloadingRef.current = true;
-    };
-  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {

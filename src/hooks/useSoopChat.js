@@ -42,8 +42,6 @@ function splitWithSpace(message) {
 export default function useSoopChat(channelId) {
   const [chatList, setChatList] = useState([]);
   const pendingChatListRef = useRef([]);
-  const isUnloadingRef = useRef(false);
-  const isRefreshingRef = useRef(false);
   const [webSocketBuster, setWebSocketBuster] = useState(0);
   const messageCounterRef = useRef(0); // 메시지 카운터로 고유 ID 생성
 
@@ -383,16 +381,13 @@ export default function useSoopChat(channelId) {
       setTimeout(() => {
         if (isCurrent) ws.send(handshake);
       }, 100);
-      isRefreshingRef.current = false;
       updateStatus("connected");
       setError(null);
     };
 
     ws.onclose = () => {
       if (!isCurrent) return;
-      if (!isUnloadingRef.current && !isRefreshingRef.current) {
-        updateStatus("disconnected");
-      }
+      updateStatus("disconnected");
     };
 
     ws.onerror = () => {
@@ -442,18 +437,12 @@ export default function useSoopChat(channelId) {
 
     return () => {
       isCurrent = false;
-      isRefreshingRef.current = true;
       worker.postMessage("stop");
       worker.terminate();
       ws.close();
     };
   }, [channelId, bjid, chatNo, hasFtk, chDomain, chPt, webSocketBuster, isLive]);
 
-  useEffect(() => {
-    return () => {
-      isUnloadingRef.current = true;
-    };
-  }, []);
 
   useEffect(() => {
     // 별풍선(0018)과 메시지(0005)는 대부분 동시에 오지만 최대 수백 ms 벌어지는 경우가 관찰됨

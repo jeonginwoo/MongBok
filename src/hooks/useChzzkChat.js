@@ -47,8 +47,6 @@ const MessageTypeCode = {
 export default function useChzzkChat(channelId) {
   const [chatList, setChatList] = useState([]);
   const pendingChatListRef = useRef([]);
-  const isUnloadingRef = useRef(false);
-  const isRefreshingRef = useRef(false);
   const [webSocketBuster, setWebSocketBuster] = useState(0);
   const messageCounterRef = useRef(0); // 메시지 카운터로 고유 ID 생성
 
@@ -235,16 +233,13 @@ export default function useChzzkChat(channelId) {
           ver: "2",
         })
       );
-      isRefreshingRef.current = false;
       updateStatus("connected");
       setError(null);
     };
 
     ws.onclose = () => {
       if (!isCurrent) return;
-      if (!isUnloadingRef.current && !isRefreshingRef.current) {
-        updateStatus("disconnected");
-      }
+      updateStatus("disconnected");
     };
 
     ws.onerror = () => {
@@ -312,18 +307,12 @@ export default function useChzzkChat(channelId) {
 
     return () => {
       isCurrent = false;
-      isRefreshingRef.current = true;
       worker.postMessage("stop");
       worker.terminate();
       ws.close();
     };
   }, [channelId, chatChannelId, hasAccessToken, convertChat, webSocketBuster]);
 
-  useEffect(() => {
-    return () => {
-      isUnloadingRef.current = true;
-    };
-  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
