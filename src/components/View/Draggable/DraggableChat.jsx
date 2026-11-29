@@ -12,8 +12,7 @@ import ChannelInfo from "@/components/Info/ChannelInfo/ViewAreaChannelInfo";
 import ChatView from "@/components/View/Chat/ChatView";
 
 import { useAtomValue, useSetAtom } from "jotai";
-import { controllerExpandedAtom, chatFontSizeAdjustmentAtom, CHAT_FONT_SIZE_BASE, CHAT_FONT_SIZE_STEP, pointerEventsEnabledAtom, channelsAtom } from "@/atoms/setting";
-import { fitStyleAtom } from "@/atoms/ui";
+import { chatFontSizeAdjustmentAtom, CHAT_FONT_SIZE_BASE, CHAT_FONT_SIZE_STEP, pointerEventsEnabledAtom, channelsAtom } from "@/atoms/setting";
 import { ENABLE_CHZZK, ENABLE_SOOP, ENABLE_YOUTUBE, ENABLE_TWITCH } from "@/data/config";
 import { getLiveStatus } from "@/api/live";
 import useCanvasZoom from "@/hooks/useCanvasZoom";
@@ -26,8 +25,6 @@ import useTwitchChat from "@/hooks/useTwitchChat";
 export default function DraggableChat({ channel, zone }) {
   // 조기 반환이 훅보다 앞에 올 수 없으므로(rules-of-hooks) channel이 null인
   // 동안은 옵셔널 체이닝으로 훅을 비활성 인자(null)로 통과시킨 뒤 아래에서 반환
-  const controllerExpanded = useAtomValue(controllerExpandedAtom);
-  const fitStyle = useAtomValue(fitStyleAtom);
   const chatFontSizeAdjustment = useAtomValue(chatFontSizeAdjustmentAtom);
   const pointerEventsEnabled = useAtomValue(pointerEventsEnabledAtom);
 
@@ -82,8 +79,6 @@ export default function DraggableChat({ channel, zone }) {
     }
     retry();
   };
-
-  const layoutKey = `${zone?.style?.width}-${zone?.style?.height}-${controllerExpanded}-${JSON.stringify(fitStyle)}`;
 
   const style = (theme) => ({
     position: "absolute",
@@ -149,7 +144,7 @@ export default function DraggableChat({ channel, zone }) {
             pointerEvents: pointerEventsEnabled ? "auto" : "none",
           }}
         >
-          <ChatView chatList={chatList} layoutKey={layoutKey} />
+          <ChatView chatList={chatList} />
 
           {/* 치지직 소프트 오프라인 표시 */}
           {channel.platform === "chzzk" && !channel.isLive && status === "connected" && (

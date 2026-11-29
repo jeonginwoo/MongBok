@@ -11,100 +11,75 @@ import BalloonChatRow from "@/components/View/Chat/BalloonChatRow";
 import BitsChatRow from "@/components/View/Chat/BitsChatRow";
 import { useTheme } from "@mui/material/styles";
 
-export default function ChatView({ chatList, layoutKey }) {
+export default function ChatView({ chatList }) {
   const scrollRef = useRef(null);
   const innerRef = useRef(null);
   const isAutoScrollEnabledRef = useRef(true);
   const [showScrollToBottomButton, setShowScrollToBottomButton] = useState(false);
-  const layoutChangingRef = useRef(false);
-  const autoScrollingRef = useRef(false);
+  // 마지막 사용자 스크롤 입력(휠·터치·키) 시각 — 리사이즈 등으로 생긴 scroll 이벤트와 구분하기 위함.
+  // 코드가 일으킨 스크롤도 이 기준으로 걸러지므로 별도의 "자동 스크롤 중" 플래그가 필요 없다
+  const lastUserScrollAtRef = useRef(0);
   const theme = useTheme();
 
+  const markUserScroll = useCallback(() => {
+    lastUserScrollAtRef.current = Date.now();
+  }, []);
+
   const handleScroll = useCallback(() => {
-    if (!scrollRef.current || autoScrollingRef.current || layoutChangingRef.current) return;
-    const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+    const scrollEl = scrollRef.current;
+    if (!scrollEl) return;
+    const { scrollTop, scrollHeight, clientHeight } = scrollEl;
     const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
     const isAtBottom = distanceFromBottom < 5; // 약간의 여유 허용
-    
-    isAutoScrollEnabledRef.current = isAtBottom;
-    
-    if (distanceFromBottom > 100) {
-      setShowScrollToBottomButton(true);
-    } else {
+
+    if (isAtBottom) {
+      isAutoScrollEnabledRef.current = true;
       setShowScrollToBottomButton(false);
+      return;
+    }
+
+    // 브라우저 부드러운 스크롤은 휠 입력 후에도 수백 ms 이어지므로 여유를 둔다
+    const isUserScroll = Date.now() - lastUserScrollAtRef.current < 500;
+    if (isUserScroll) {
+      isAutoScrollEnabledRef.current = false;
+      setShowScrollToBottomButton(distanceFromBottom > 100);
+    } else if (isAutoScrollEnabledRef.current) {
+      // 창·캔버스 크기 변경, 리플로우로 바닥에서 밀려난 경우 — 고정하지 않고 바닥으로 되돌린다
+      scrollEl.scrollTop = scrollEl.scrollHeight;
+    } else {
+      // 고정 중에 오래된 채팅이 잘려 나가는 등으로 위치가 바뀐 경우 버튼 표시만 갱신
+      setShowScrollToBottomButton(distanceFromBottom > 100);
     }
   }, []);
 
   const scrollToBottom = useCallback(() => {
     if (!scrollRef.current) return;
-    autoScrollingRef.current = true;
     scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     isAutoScrollEnabledRef.current = true;
     setShowScrollToBottomButton(false);
-    setTimeout(() => {
-      autoScrollingRef.current = false;
-    }, 100);
   }, []);
 
   useLayoutEffect(() => {
     const scrollEl = scrollRef.current;
-    if (scrollEl && isAutoScrollEnabledRef.current) {
+    if (!scrollEl) return;
+    if (isAutoScrollEnabledRef.current) {
       scrollEl.scrollTop = scrollEl.scrollHeight;
-      
-      if (!layoutChangingRef.current) {
-        autoScrollingRef.current = true;
-        requestAnimationFrame(() => {
-          autoScrollingRef.current = false;
-        });
-      }
-      
-    } else if (scrollEl && !isAutoScrollEnabledRef.current && !layoutChangingRef.current) {
+    } else {
       const { scrollTop, scrollHeight, clientHeight } = scrollEl;
-      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
-      if (distanceFromBottom > 100) {
+      if (scrollHeight - scrollTop - clientHeight > 100) {
         setShowScrollToBottomButton(true);
       }
     }
   }, [chatList]);
 
-  useLayoutEffect(() => {
-    const scrollEl = scrollRef.current;
-    if (scrollEl) {
-      layoutChangingRef.current = true;
-      autoScrollingRef.current = true;
-      setShowScrollToBottomButton(false);
-      
-      isAutoScrollEnabledRef.current = true;
-      
-      // 즉시 스크롤
-      scrollEl.scrollTop = scrollEl.scrollHeight;
-      
-      // 애니메이션 도중 여러 번 스크롤 시도 (0.25s 애니메이션 대응)
-      const scrollInterval = setInterval(() => {
-        if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
-      }, 50);
-
-      const timer = setTimeout(() => {
-        layoutChangingRef.current = false;
-        autoScrollingRef.current = false;
-        clearInterval(scrollInterval);
-        if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
-      }, 600);
-      
-      return () => {
-        clearTimeout(timer);
-        clearInterval(scrollInterval);
-      };
-    }
-  }, [layoutKey]);
-
-  // 컨테이너 크기 변경 감지 (윈도우 리사이즈 등)
+  // 컨테이너 크기 변경(윈도우 리사이즈, 캔버스 크기 애니메이션 등) 시 하단 유지.
+  // 애니메이션 중에는 프레임마다 호출되므로 별도 보정 타이머가 필요 없다
   useLayoutEffect(() => {
     const scrollEl = scrollRef.current;
     if (!scrollEl) return;
 
     const resizeObserver = new ResizeObserver(() => {
-      if (isAutoScrollEnabledRef.current || layoutChangingRef.current) {
+      if (isAutoScrollEnabledRef.current) {
         scrollEl.scrollTop = scrollEl.scrollHeight;
       }
     });
@@ -113,7 +88,7 @@ export default function ChatView({ chatList, layoutKey }) {
     return () => resizeObserver.disconnect();
   }, []);
 
-  // Maintain bottom-anchored scroll position when content height changes (e.g. font size change)
+  // 내용 높이만 바뀌는 경우(글자 크기 변경 등)는 scroll 이벤트가 생기지 않으므로 직접 하단 유지
   useLayoutEffect(() => {
     const scrollEl = scrollRef.current;
     const innerEl = innerRef.current;
@@ -122,18 +97,12 @@ export default function ChatView({ chatList, layoutKey }) {
     let prevHeight = innerEl.offsetHeight;
 
     const resizeObserver = new ResizeObserver(() => {
-      if (autoScrollingRef.current || layoutChangingRef.current) return;
-
       const newHeight = innerEl.offsetHeight;
       const delta = newHeight - prevHeight;
       prevHeight = newHeight;
 
       if (delta !== 0 && isAutoScrollEnabledRef.current) {
-        autoScrollingRef.current = true;
         scrollEl.scrollTop = scrollEl.scrollHeight;
-        requestAnimationFrame(() => {
-          autoScrollingRef.current = false;
-        });
       }
     });
 
@@ -144,15 +113,11 @@ export default function ChatView({ chatList, layoutKey }) {
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (!document.hidden && scrollRef.current && isAutoScrollEnabledRef.current) {
-        autoScrollingRef.current = true;
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             if (scrollRef.current) {
               scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
               setShowScrollToBottomButton(false);
-              setTimeout(() => {
-                autoScrollingRef.current = false;
-              }, 50);
             }
           });
         });
@@ -160,7 +125,7 @@ export default function ChatView({ chatList, layoutKey }) {
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    
+
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -171,6 +136,9 @@ export default function ChatView({ chatList, layoutKey }) {
       <Box
         ref={scrollRef}
         onScroll={handleScroll}
+        onWheel={markUserScroll}
+        onTouchMove={markUserScroll}
+        onKeyDown={markUserScroll}
         sx={{
           width: "100%",
           height: "100%",
