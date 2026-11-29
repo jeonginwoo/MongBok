@@ -1139,7 +1139,24 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
         {/* 설정 동기화 */}
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1, flexGrow: 1, minHeight: 0 }}>
           <SettingRow>
-            <SettingLabel>설정 동기화</SettingLabel>
+            <SettingLabel sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+              설정 동기화
+              <Tooltip
+                slotProps={tooltipSlotProps}
+                placement="top"
+                title={
+                  <Box component="ul" sx={{ pl: 2, m: 0 }}>
+                    <li>현재 설정(채널, 레이아웃, 화면 설정 등)을 JSON으로 복사해 다른 브라우저·기기로 옮길 수 있습니다</li>
+                    <li>복사한 JSON을 붙여넣고 저장 버튼을 누르면 그대로 적용됩니다</li>
+                    {/* applyPreferences가 허용 키를 전부 지운 뒤 다시 쓰므로 부분 붙여넣기는 병합이 아니라 초기화가 됨 */}
+                    <li>JSON에 없는 항목은 기본값으로 돌아가니, 일부만 수정할 때도 전체를 유지한 채 고쳐주세요</li>
+                    <li>검색에 나오지 않는 채널 추가 등 설정창에 없는 항목도 여기서 직접 지정할 수 있습니다</li>
+                  </Box>
+                }
+              >
+                <InfoOutlinedIcon sx={{ fontSize: "1.4rem", color: "text.secondary", cursor: "default" }} />
+              </Tooltip>
+            </SettingLabel>
             <Box sx={{ display: "flex", gap: 1 }}>
               <Tooltip slotProps={tooltipSlotProps} title={copySuccess ? "복사 완료!" : "현재 설정 복사"}>
                 <span>
