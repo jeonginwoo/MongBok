@@ -20,14 +20,18 @@ const CurrentTime = ({ onClick, sx }) => {
     const now = dayjs();
     const delay = (60 - now.second()) * 1000 - now.millisecond();
 
+    // 인터벌 id를 effect 스코프에 둔다 — setTimeout 콜백의 반환값은 버려지므로
+    // 콜백 안에서 정리 함수를 반환하면 언마운트 뒤에도 인터벌이 남는다
+    let interval = null;
     const timeout = setTimeout(() => {
       updateTime();
-      const interval = setInterval(updateTime, 60000);
-
-      return () => clearInterval(interval);
+      interval = setInterval(updateTime, 60000);
     }, delay);
 
-    return () => clearTimeout(timeout);
+    return () => {
+      clearTimeout(timeout);
+      if (interval !== null) clearInterval(interval);
+    };
   }, []);
 
   const formattedTime = time.format("HH:mm");
