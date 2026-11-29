@@ -183,8 +183,12 @@ export default function ChatView({ chatList }) {
             backgroundColor: theme.palette.primary.main,
             color: theme.palette.primary.contrastText,
             boxShadow: 3,
+            // 버튼 뒤 채팅이 비쳐 보이도록 평소엔 반투명, 마우스를 올리면 불투명
+            opacity: 0.6,
+            transition: "opacity 0.15s",
             "&:hover": {
               backgroundColor: theme.palette.primary.main,
+              opacity: 1,
             },
             zIndex: 10,
           }}
