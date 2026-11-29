@@ -2,12 +2,12 @@
 
 > **모든 세션은 이 파일을 읽는 것으로 시작하고, 이 파일을 갱신하는 것으로 끝난다.**
 
-## 현재 상태 (2026-11-29)
+## 현재 상태 (2026-11-30)
 
-- **버전:** v1.10.0 — 가이드 화면에 업데이트 내역 탭 추가 (새 소식 점 표시)
-- **진행:** 업데이트 내역 탭 — main 커밋·v1.10.0 버전 업 완료, **push(배포) 전**
-- **검증 상태:** verify.sh 초록 · 업데이트 내역 탭은 사용자가 화면을 보며 피드백(우측 정렬·선택색·태그 테두리·제목 전환)했으나 **마지막 태그·본문 수직 정렬 수정과 새 소식 점 표시/해제 흐름은 브라우저 미확인** · **미확인(이전 세션분)**: v1.9.0 reviewer 반영 후 빌드의 19세 재생·실패 시 재생 유지, 19 태그, 배포본에서의 확장 동작, 매뉴얼 확장 섹션·다운로드 버튼, 19세 채널 채팅 연결, v1.8.5 WS 재연결, v1.8.4 단축키
-- **다음 작업:** 업데이트 내역 탭 브라우저 확인(태그 정렬·점 표시→탭 클릭 시 해제·새로고침 후 유지) 후 push, 이어서 이전 세션 미확인 항목
+- **버전:** v1.10.1 — 채팅 스크롤 고정 오동작 수정, 불필요 코드 정리
+- **진행:** 채팅 스크롤 고정 수정 + 전체 불필요 코드 점검·정리(1차) — main 커밋·v1.10.1 버전 업·push(배포) 완료
+- **검증 상태:** verify.sh 초록 · 채팅 훅 가드 제거(치지직·숲·트위치·유튜브)를 포함해 사용자가 브라우저 확인 후 병합 지시 · **명시적 확인을 받지 못한 것**: 캔버스 크기 변경 애니메이션(0.5s) 중 채팅 하단 유지(보정 타이머 제거분), 최근 채팅 버튼 반투명 모습 · **미확인(이전 세션분)**: 업데이트 내역 탭의 태그·본문 수직 정렬과 새 소식 점 표시/해제 흐름, v1.9.0 reviewer 반영 후 빌드의 19세 재생·실패 시 재생 유지, 19 태그, 배포본에서의 확장 동작, 매뉴얼 확장 섹션·다운로드 버튼, 19세 채널 채팅 연결, v1.8.5 WS 재연결, v1.8.4 단축키
+- **다음 작업:** 작업 큐의 불필요 코드 정리 2차(해당 파일을 만질 때 함께) · 이전 세션 미확인 항목 브라우저 확인
 - **차단 요소:** 없음
 
 ## 결정 기록 (Decision Log)
@@ -24,6 +24,7 @@
 | 2026-11-19 | 확장 경유 조회는 `adult && !livePlaybackJson`일 때만 | 일반 방송과 확장 미설치 환경의 동작을 기존과 완전히 동일하게 유지 — 확장은 선택 설치라 장애 범위를 19세 채널로 한정 |
 | 2026-11-29 | 업데이트 내역 읽음 표시는 쿠키 대신 localStorage(`changelogSeenVersion`, 마지막으로 본 최신 버전) | 쿠키는 매 요청마다 서버로 전송되는데 서버가 쓸 일이 없는 값. 기존 설정도 전부 localStorage. 설정 동기화 대상 아님(ALL_SETTINGS 명시 목록이라 자동 제외) |
 | 2026-11-29 | 업데이트 내역은 `src/data/changelog.js`에 두고 버전 업 배포마다 맨 앞에 항목 추가 (CONVENTIONS › 버전, wrap-up 5단계) | push = 배포라 배포 단위가 곧 사용자가 보는 변경 단위. 맨 앞 version이 바뀌면 점이 다시 뜨므로 package.json 버전과 일치 필수. 녹화 항목은 `record: true`로 녹화 사용자에게만 노출(기본 숨김 기능) |
+| 2026-11-30 | 채팅 스크롤 고정은 scroll 이벤트의 위치가 아니라 직전 사용자 입력(휠·터치·키, 500ms 이내) 유무로 판정. 레이아웃이 바뀌어도 고정 상태는 유지 | scroll 이벤트만으로는 사용자 스크롤과 리사이즈·리플로우가 일으킨 스크롤을 구분할 수 없어, 그동안 layoutKey 보정 타이머·layoutChangingRef·autoScrollingRef 같은 가드를 증상마다 덧대 왔음. 원인을 입력 기준으로 끊으니 가드가 전부 불필요해짐. 500ms는 휠 입력 뒤 이어지는 브라우저 부드러운 스크롤 여유. 스크롤바는 숨김이라 드래그 경로 없음 |
 
 ## 작업 큐
 
@@ -49,6 +50,10 @@
 - [x] 숲 이모티콘 조회를 `api/live.js` + `soop_live_client` 경유로 이전 (useSoopEmoticons.js의 플랫폼 REST 직접 fetch — 불변식 1 위반). 완료 2026-08-06 — verify 초록, 브라우저에서 이모티콘 렌더 확인 완료
 - [x] 유튜브 채널 route fail-soft 적용: `channel/[id]/route.js`의 404/500을 빈 데이터 200으로. 소비측(live.js)은 `!data.channel`이면 throw라 동작 동일 확인. 완료 2026-08-06 — verify 초록, 브라우저에서 없는 채널 검색 확인 완료
 - [x] `server-version/route.js`의 HTTP 메서드 외 `export const REQUIRED_SERVER_VERSION` 제거 (route 파일은 허용된 export만 — 컨벤션 검토에서 발견한 경미 항목). 완료 2026-08-06 — verify 초록, dev 서버 엔드포인트 응답 동일 확인
+- [ ] 불필요 코드 정리 2차 — 자잘한 죽은 코드 (2026-11-30 전체 점검에서 발견, 정적 분석만 함·미검증. 해당 파일을 만질 때 함께 처리): 유튜브 `convertChat`의 서버가 보내지 않는 형식 분기(`author.badges`·`message.runs`·문자열 메시지 등) · `updatePreferences`/`validateLayout`의 문자열 파싱 분기와 도달 불가 게이트 · `Promise.allSettled`/내부 try-catch 바깥의 도달 불가 `catch`(SearchChannel `handleSearch`, ControlButtonGroup 갱신 3곳) · `ChzzkHlsPlayer` 워치독의 화질 재적용(`preserveManualLevelOnError`가 이미 방지, hls.js 1.6.16 기준) · `SettingsArea` `validateThemeMode` 게이트 · 미사용 팔레트 키(`pointColors` 등)·`soopConstants`의 `mobile` 필드 · `display: "none"` 매뉴얼 문구 2개 · `^[A-Z_]` 무시 패턴에 가려진 미사용 import(`React` 3곳, `LiveTags`, `Typography`, `PLATFORM_COLORS`, `CHAT_RENDER_INTERVAL`) · `LayoutToggleGroup`의 항상 참인 `settingsMode` · 유튜브 훅의 1회 호출 `connect()` 래퍼 · 트위치 `isCapRequestEnabled` · 채팅 객체의 미사용 `time`/`userId`(숲 제외) · 과다 조회 API 필드
+- [ ] 낡은 주석 정리 (2026-11-30 점검): 프리셋 "1~4번"(실제 5개, `setting.js`·`settingPresets.js`) · "60초 폴링" 전제(`ChzzkHlsPlayer`·`DraggableView` — 지금은 `channelRefreshIntervalAtom`, `HLS_RETRY_DELAY` 근거도 함께 재검토) · 별풍선 "고정 색상"(`BalloonChatRow`, 실제 금액별 7단계) · `usePopupWindow` "단 한 번 보정" · 채팅 훅 status 주석에 "offline" 누락 · 매뉴얼의 "컨트롤러의 비율 버튼" 문구(비율 선택은 설정창에만 있음)
+- [ ] 점검 중 발견한 버그 후보 (2026-11-30, 미검증): `SearchChannel` 결과 초기화 객체에 `twitch` 키 누락 · `ChannelStatus`가 `TagWrap`에 함수형 `color`를 넘겨 border 선언이 무효일 가능성 · `fontWeight: "bord"` 오타(`SearchChannelInfo`·`ViewAreaChannelInfo`) · `DropZone` 글자 크기를 `.canvas`가 아닌 바깥 fit 컨테이너 기준으로 계산 · `useLayoutManager.selectRatio`가 zoneId 저장만을 위해 채널별 네트워크 검증을 거쳐 실패 시 저장 누락 · `setChannels` updater 내부 localStorage 쓰기(`ChannelList` 3곳·`SearchChannel` 1곳 — 위 `applyLiveStatusUpdate` 항목과 같은 계열)
+- [ ] 브라우저 실측이 있어야 판단 가능한 중복 후보 (2026-11-30, 손대지 않음): `<video autoPlay>`(코드가 이미 `play()` 호출) · 팝업 창 `pagehide`+`beforeunload` 이중 등록(녹화 중 이탈 취소 시 팝업만 닫힐 가능성) · 숲 접속 100ms 지연 · 트위치 `CAP REQ`의 membership·commands · 치지직·숲·트위치 `onmessage`의 self-healing 상태 복구 · `PresetSelector`의 `applySnapshot`+`applySettingsSnapshot` 이중 적용 · `getChzzkLiveStatus2` 폴백
 
 ## 세션 로그
 
@@ -60,6 +65,11 @@
 - 미해결: <다음 세션으로 넘기는 것>
 - 다음 작업: <구체적으로>
 ```
+
+### 2026-11-30 — 채팅 스크롤 고정 오동작 수정, 전체 불필요 코드 점검·정리 1차 (v1.10.1)
+- 완료: ① **채팅 스크롤 고정**(6600bfe) — 창·캔버스 크기 변경 시 의도치 않게 고정되던 원인은 `ChatView.handleScroll`이 scroll 이벤트의 출처를 구분하지 않은 것. 휠·터치·키 입력 500ms 이내의 스크롤만 고정으로 판정하고, 그 외에 바닥에서 밀려나면 바닥으로 되돌림. 이로써 불필요해진 `layoutKey` effect(600ms 보정 타이머)·`layoutChangingRef`·`autoScrollingRef`와 `DraggableChat`의 `layoutKey` 계산 제거. 고정 상태는 레이아웃 변경에도 유지(이전엔 강제 해제) ② 최근 채팅 버튼 반투명(3930a17, opacity 0.6·hover 1) ③ **전체 불필요 코드 점검** — 영역별 서브에이전트 3개로 정적 분석 후 주요 항목만 직접 재확인해 정리: 검색 플랫폼 선택의 중복 저장 4곳(0587565), 미사용 유튜브 SSE 채팅 라우트+`youtube_chat_client`+의존성 `youtube-chat`·`soop-extension`·`youtube-sr`(1433432), 호출처 없는 함수·atom 7개(7df1182), 채팅 훅 3개의 `isUnloadingRef`·`isRefreshingRef`(8792e52 — `onclose`의 `isCurrent` 검사가 이미 대체. 재연결 소켓이 열리기 전 실패 시 error 대신 disconnected로 끝나는 차이 있음), 유튜브 훅 재연결 잔재(122a783) ④ 점검 중 발견한 버그 2건 — 현재 시간 위치 첫 토글 무반응(a9c1880, 읽기/쓰기 기본값 불일치), `CurrentTime` 인터벌 누수(779fd09). 채팅 훅 2건은 브랜치 `refactor/chat-hook-guards`에서 작업, 사용자 브라우저 확인 후 main ff 병합. 각 커밋 verify 초록, reviewer는 돌리지 않음. v1.10.1(패치) 버전 업·changelog 추가·push
+- 미해결: 캔버스 크기 변경 애니메이션 중 채팅 하단 유지와 버튼 반투명 모습은 사용자의 명시적 확인을 받지 못함. 점검에서 나온 나머지 항목(자잘한 죽은 코드·낡은 주석·버그 후보·실측 필요 후보)은 작업 큐에 4건으로 등록만 함 — 전부 정적 분석 결과이고 미검증
+- 다음 작업: 작업 큐의 정리 2차는 해당 파일을 만질 때 함께 · 이전 세션 미확인 항목 브라우저 확인
 
 ### 2026-11-29 — 가이드 화면에 업데이트 내역 탭 추가 (v1.10.0)
 - 완료: 몽복 가이드 제목 줄 우측에 [가이드 | 업데이트 내역] 토글(선택색은 설정창 SettingToggleGroup과 동일), 업데이트 탭에서는 제목이 "몽복 업데이트 내역"으로 전환. 데이터는 `src/data/changelog.js`(v1.1.0~v1.10.0, 패치 버전 변경은 해당 마이너 항목에 병합, 1.6.0·1.8.0·개인용 레이아웃 제외, 녹화 항목은 `record: true`), 화면·읽음 상태는 `src/components/Manual/UpdateHistory.jsx`(useSyncExternalStore + localStorage, SSR 중엔 읽음 간주), 섹션 모양 공용 `Manual/ManualSection.jsx`. 최신 버전 미열람 시 버튼에 빨간 점, 탭 클릭 시 해제. CONVENTIONS·wrap-up에 배포마다 changelog 작성 규칙 추가. verify 초록. 사용자가 화면 보며 피드백 4회 반영, reviewer는 돌리지 않음(UI 추가·데이터 파일)
