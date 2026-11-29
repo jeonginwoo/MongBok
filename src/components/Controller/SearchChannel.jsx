@@ -190,7 +190,6 @@ export default function SearchChannel() {
 
   const selectPlatform = (platform) => {
     setSelectedPlatform(platform);
-    updatePreferences({ selectedSearchPlatform: platform });
     handlePlatformMenuClose();
   };
 
@@ -201,7 +200,6 @@ export default function SearchChannel() {
     // 비활성화 시 현재 선택된 검색 플랫폼이었다면 전체 플랫폼으로 초기화
     if (!willEnable && selectedPlatform === platform) {
       setSelectedPlatform("");
-      updatePreferences({ selectedSearchPlatform: "" });
     }
   };
 
@@ -494,7 +492,6 @@ export default function SearchChannel() {
               <IconButton
                 onClick={() => {
                   setSelectedPlatform("");
-                  updatePreferences({ selectedSearchPlatform: "" });
                 }}
                 sx={{
                   width: 40,
@@ -529,7 +526,6 @@ export default function SearchChannel() {
                 <IconButton
                   onClick={() => {
                     setSelectedPlatform(platform);
-                    updatePreferences({ selectedSearchPlatform: platform });
                   }}
                   sx={{
                     width: 40,
