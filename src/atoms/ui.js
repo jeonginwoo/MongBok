@@ -21,3 +21,6 @@ export const isSavingRecordingAtom = atom(false);
 export const settingsOpenAtom = atom(false);
 
 export const controllerPopupOpenAtom = atom(false);
+// 지금 열린 채널 목록 툴팁의 channel.key — 동시에 하나만 열리게 하기 위함.
+// 가끔 mouseleave를 놓쳐 툴팁이 남는 경우가 있어, 다른 툴팁이 열리는 순간 이전 것을 강제로 닫는다
+export const openChannelTooltipKeyAtom = atom(null);

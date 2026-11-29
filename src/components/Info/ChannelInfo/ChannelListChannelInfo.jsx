@@ -12,15 +12,20 @@ import UserCount from "@/components/Info/UserCount";
 import ProfileImage from "@/components/Info/ProfileImage";
 import ChannelStatus from "@/components/Info/ChannelStatus";
 
-import { useAtomValue } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { controllerExpandedAtom } from "@/atoms/setting";
-import { controllerPopupOpenAtom, settingsOpenAtom } from "@/atoms/ui";
+import {
+  controllerPopupOpenAtom,
+  settingsOpenAtom,
+  openChannelTooltipKeyAtom,
+} from "@/atoms/ui";
 
 export default function ChannelInfo({ channel, isDragging = false }) {
   const controllerExpanded = useAtomValue(controllerExpandedAtom);
   const controllerPopupOpen = useAtomValue(controllerPopupOpenAtom);
   const settingsOpen = useAtomValue(settingsOpenAtom);
   const anchorRef = useRef(null);
+  const [openTooltipKey, setOpenTooltipKey] = useAtom(openChannelTooltipKeyAtom);
 
   // 조기 반환은 반드시 모든 훅 호출 뒤에 — 렌더 간 훅 순서 보장 (rules-of-hooks)
   if (!channel) return null;
@@ -156,6 +161,13 @@ export default function ChannelInfo({ channel, isDragging = false }) {
       placement={tooltipPlacement}
       arrow
       disableInteractive
+      // 제어 모드: 열린 키가 내 것일 때만 표시 → 새 툴팁이 열리면 남아 있던 이전 툴팁은 자동으로 닫힘
+      open={openTooltipKey === channel.key}
+      onOpen={() => setOpenTooltipKey(channel.key)}
+      // 다른 툴팁이 이미 키를 가져갔으면 덮어쓰지 않음 (닫힘 이벤트가 새 열림보다 늦게 와도 안전)
+      onClose={() =>
+        setOpenTooltipKey((prev) => (prev === channel.key ? null : prev))
+      }
       title={isDragging ? null : tooltipTitle}
       slotProps={{
         popper: {
