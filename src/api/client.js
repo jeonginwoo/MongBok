@@ -49,13 +49,6 @@ export const youtube_channel_client = axios.create({
   },
 });
 
-export const youtube_chat_client = axios.create({
-  baseURL: "/api/youtube/chat",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
 export const twitch_gql_client = axios.create({
   baseURL: "/api/twitch/gql",
   headers: {
