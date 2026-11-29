@@ -365,13 +365,6 @@ export const recordSoundVolumeAtom = atomWithStorage(
   storage
 );
 
-// 레거시 호환성을 위한 recordSoundAtom (deprecated)
-export const recordSoundAtom = atomWithStorage(
-  "recordSound",
-  "none",
-  storage
-);
-
 // 검색 시 선택된 플랫폼 (단일 선택, 빈 문자열이면 모든 플랫폼 검색)
 export const selectedSearchPlatformAtom = atomWithStorage(
   "selectedSearchPlatform",

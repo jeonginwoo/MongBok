@@ -1,6 +1,5 @@
 import { chzzk_live_client, soop_search_client, youtube_search_client, twitch_gql_client } from "@/api/client";
 import { getLiveStatus } from "@/api/live";
-import { ENABLE_CHZZK, ENABLE_SOOP, ENABLE_YOUTUBE, ENABLE_TWITCH } from "@/data/config";
 
 const getChzzkSearch = async (keyword) => {
   try {
@@ -170,81 +169,4 @@ export const searchChannels = async (keyword, platform) => {
 
   console.warn(`⚠️ 지원하지 않는 플랫폼: ${platform}`);
   return [];
-};
-
-export const searchAllPlatforms = async (keyword, limit = 6) => {
-  // 각 플랫폼별로 검색 실행 (활성화된 것만)
-  const searchPromises = [];
-  
-  if (ENABLE_CHZZK) {
-    searchPromises.push(
-      getChzzkSearch(keyword).catch(err => {
-        console.error("❌ [searchAll] Chzzk 검색 실패:", err.message);
-        return [];
-      })
-    );
-  } else {
-    searchPromises.push(Promise.resolve([]));
-  }
-  
-  if (ENABLE_SOOP) {
-    searchPromises.push(
-      getSoopSearch(keyword).catch(err => {
-        console.error("❌ [searchAll] Soop 검색 실패:", err.message);
-        return [];
-      })
-    );
-  } else {
-    searchPromises.push(Promise.resolve([]));
-  }
-  
-  if (ENABLE_YOUTUBE) {
-    searchPromises.push(
-      getYoutubeSearch(keyword).catch(err => {
-        console.error("❌ [searchAll] YouTube 검색 실패:", err.message);
-        return [];
-      })
-    );
-  } else {
-    searchPromises.push(Promise.resolve([]));
-  }
-
-  if (ENABLE_TWITCH) {
-    searchPromises.push(
-      getTwitchSearch(keyword).catch(err => {
-        console.error("❌ [searchAll] Twitch 검색 실패:", err.message);
-        return [];
-      })
-    );
-  } else {
-    searchPromises.push(Promise.resolve([]));
-  }
-
-  const [chzzk, soop, youtube, twitch] = await Promise.all(searchPromises);
-
-  const TWITCH_WEIGHT = 1003;
-  const CHZZK_WEIGHT = 1002;
-  const SOOP_WEIGHT = 1001;
-  const YOUTUBE_WEIGHT = 1000;
-
-  const normalized = [
-    ...chzzk.map((item, i) => ({
-      ...item,
-      _score: CHZZK_WEIGHT - i * 10,
-    })),
-    ...soop.map((item, i) => ({
-      ...item,
-      _score: SOOP_WEIGHT - i * 10,
-    })),
-    ...youtube.map((item, i) => ({
-      ...item,
-      _score: YOUTUBE_WEIGHT - i * 10,
-    })),
-    ...twitch.map((item, i) => ({
-      ...item,
-      _score: TWITCH_WEIGHT - i * 10,
-    })),
-  ];
-
-  return normalized.sort((a, b) => b._score - a._score).slice(0, limit);
 };

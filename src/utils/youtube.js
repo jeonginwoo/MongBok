@@ -31,11 +31,3 @@ export async function getYoutubeInstance() {
 
   return youtubeInitPromise;
 }
-
-/**
- * 캐시 초기화 (필요한 경우 사용)
- */
-export function resetYoutubeCache() {
-  cachedYoutube = null;
-  youtubeInitPromise = null;
-}

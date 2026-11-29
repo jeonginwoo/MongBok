@@ -250,14 +250,6 @@ export const validateBoolean = (value, keyName) => {
   return true;
 };
 
-export const validateNumber = (value, keyName) => {
-  const num = Number(value);
-  if (isNaN(num)) {
-    return `'${keyName}'에 대한 유효하지 않은 값 '${value}'. 숫자여야 합니다.`;
-  }
-  return true;
-};
-
 export const validateRatio = (value) => {
   if (typeof value !== "string") {
     return `'ratio'의 값은 문자열이어야 합니다.`;
