@@ -12,7 +12,6 @@ export const getTheme = (mode, pointColorName = 'default') => {
       ...basePalette.primary,
       main: primaryMain,
       gradient: pointColor.gradient,
-      brand: pointColor.brand || primaryMain,
     },
   };
 

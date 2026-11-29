@@ -57,7 +57,6 @@ export const POINT_COLORS = {
     light: "rgba(94, 94, 94, 1)",
     dark: "rgba(211, 211, 211, 1)",
     gradient: "linear-gradient(to right, #838383 0%, #dddddd 100%)",
-    brand: "#FF6B6B",
   },
   red: {
     label: "Red",
@@ -97,31 +96,10 @@ export const POINT_COLORS = {
 };
 
 const common = {
-  pointColors: {
-    pointColor1: "#88d3f2", // Light blue
-    pointColor2: "#6b92f2", // Darker blue
-    pointColor3: "#4ECDC4", // Teal/Greenish blue
-    pointColor4: "#f2c86b", // Mellow yellow
-    pointColor5: "#ff6a88", // Vibrant pink
-    pointColor6: "#ff7e5f", // Sunset orange
-    pointColor7: "#feb47b", // Light apricot
-    pointColor8: "#9b59b6", // Deep purple
-    pointColor9: "#76d7c4", // Mint green
-    pointColor10: "#ef5350", // Soft red
-    pointColor11: "#ffa726", // Vibrant orange
-    pointColor12: "#424242", // Dark grey
-    pointColor13: "#ffee58", // Vibrant yellow
-    pointColor14: "#ab47bc", // Medium purple
-    pointColor15: "#26a69a", // Dark teal
-    pointColor16: "#66bb6a", // Light green
-  },
   white: "rgba(255, 255, 255, 1)",
   black: "rgba(0, 0, 0, 1)",
   red: "rgba(255, 56, 56, 1)",
   redHover: "rgba(255, 85, 85, 1)",
-  green: "rgb(76,192,101)",
-  greenHover: "rgba(100,255,134,0.8)",
-  skyBlue: "rgba(79, 195, 247, 1)",
   lightSkyBlue: "rgba(145, 227, 255, 1)",
   dropZone: {
     border: "rgb(76,192,101)",
@@ -157,7 +135,6 @@ export const palettes = {
       currentTime: "rgba(0,0,0,0.6)",
       profile: "rgba(20, 21, 23, 1)",
       hover: "rgba(134, 134, 134, 0.5)",
-      white_10: "rgba(255, 255, 255, 0.1)",
     },
     text: {
       primary: "rgba(255, 255, 255, 1)",
@@ -172,7 +149,6 @@ export const palettes = {
       secondary: "rgba(136, 136, 136, 1)",
       tertiary: "rgba(68, 68, 68, 1)",
       quaternary: "rgba(51, 51, 51, 1)",
-      hover: "rgba(102, 102, 102, 1)",
     },
     scrollbar: {
       thumb: "rgba(85, 85, 85, 1)",
@@ -208,7 +184,6 @@ export const palettes = {
       currentTime: "rgba(0,0,0,0.6)",
       profile: "rgba(249, 249, 249, 1)",
       hover: "rgba(134, 134, 134, 0.5)",
-      white_10: "rgba(0, 0, 0, 0.1)",
     },
     text: {
       primary: 'rgba(0, 0, 0, 0.9)',
@@ -223,7 +198,6 @@ export const palettes = {
       secondary: "rgba(0, 0, 0, 0.12)",
       tertiary: "rgba(0, 0, 0, 0.33)",
       quaternary: "rgba(0, 0, 0, 0.08)",
-      hover: "rgba(0, 0, 0, 0.3)",
     },
     scrollbar: {
       thumb: "rgba(0, 0, 0, 0.2)",
