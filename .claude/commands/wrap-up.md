@@ -13,3 +13,6 @@ End the current session.
    - discovered follow-up work → 작업 큐 as `- [ ]`, never silently done
 3. If CLAUDE.md drifted from reality during this session, fix it now.
 4. Commit with the existing convention: `feat:|fix:|update:|style: <Korean summary>`.
+5. If this release bumps the version (main push = deploy), the same version-bump
+   commit must also prepend the matching entry to `src/data/changelog.js` —
+   user-facing changes only, in user-facing Korean (rules in docs/CONVENTIONS.md › 버전).
