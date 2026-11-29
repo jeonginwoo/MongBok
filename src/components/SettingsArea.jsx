@@ -577,10 +577,13 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
       <Box
         sx={{
           flexGrow: 1,
-          overflowY: "auto",
+          // 스크롤바 자리를 항상 확보해 내용이 넘칠 때 UI가 왼쪽으로 밀리지 않게 함 (채널 목록과 동일 방식)
+          // 트랙은 투명이라 넘치지 않을 땐 보이지 않음 — 스크롤바 폭만큼 우측 패딩을 줄여 좌우 여백 균형 유지
+          overflowY: "scroll",
           overflowX: "hidden",
           pt: 1.5,
-          px: 1.5,
+          pl: 1.5,
+          pr: 1,
           display: "flex",
           flexDirection: "column",
           gap: 2,
