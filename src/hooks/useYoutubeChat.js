@@ -177,84 +177,79 @@ export default function useYoutubeChat(channelId) {
 
     let ws = null;
 
-    const connect = () => {
-      try {
-        ws = new WebSocket(wsUrl);
-        if (!isSeamless) {
-          updateStatus("loading");
-        }
-
-        ws.onopen = () => {
-          if (!isCurrent) return;
-          console.log("✅ [YouTube] 채팅 연결 성공");
-          ws.send(JSON.stringify({ type: 'start', liveId: liveVideoId }));
-          updateStatus("connected");
-          setError(null);
-          if (!versionCheckedRef.current) {
-            versionCheckedRef.current = true;
-            const httpUrl = wsUrl.replace(/^ws(s?):\/\//, "http$1://");
-            fetch(`${httpUrl}/health`)
-              .then((r) => r.json())
-              .then((data) => {
-                if (data.version !== REQUIRED_SERVER_VERSION) {
-                  setSnackbar({
-                    open: true,
-                    message: `유튜브 채팅 서버 버전이 맞지 않습니다. (현재: ${data.version ?? "알 수 없음"} / 필요: ${REQUIRED_SERVER_VERSION}) 최신 버전으로 업데이트해주세요.`,
-                    severity: "warning",
-                  });
-                }
-              })
-              .catch(() => {});
-          }
-        };
-
-        ws.onmessage = (event) => {
-          if (!isCurrent) return;
-          try {
-            const message = JSON.parse(event.data);
-            if (message.type === "chat") {
-              // 에러 상태였더라도 채팅이 들어오면 연결된 것으로 간주하고 상태 복구 (Self-healing)
-              if (statusRef.current === "error" || statusRef.current === "disconnected") {
-                updateStatus("connected");
-                setError(null);
-              }
-              const chat = convertChat(message.data);
-              if (chat) {
-                pendingChatListRef.current.push(chat);
-              }
-            } else if (message.type === "error") {
-              console.error("❌ [YouTube] 채팅 에러:", message.error);
-              setError(message.error);
-              updateStatus("error");
-            } else if (message.type === "end") {
-              console.log("⏹️ [YouTube] 채팅 종료:", message.reason);
-              updateStatus("disconnected");
-            }
-          } catch (error) {
-            console.error("❌ [YouTube] 메시지 파싱 실패:", error);
-          }
-        };
-
-        ws.onerror = (error) => {
-          if (!isCurrent) return;
-          console.error("❌ [YouTube] 연결 에러:", error);
-          setError("WebSocket error");
-          updateStatus("error");
-        };
-
-        ws.onclose = () => {
-          if (!isCurrent) return;
-          updateStatus("disconnected");
-        };
-      } catch (error) {
-        if (!isCurrent) return;
-        console.error("❌ [YouTube] 연결 실패:", error);
-        setError("Connection failed");
-        updateStatus("error");
+    try {
+      ws = new WebSocket(wsUrl);
+      if (!isSeamless) {
+        updateStatus("loading");
       }
-    };
 
-    connect();
+      ws.onopen = () => {
+        if (!isCurrent) return;
+        console.log("✅ [YouTube] 채팅 연결 성공");
+        ws.send(JSON.stringify({ type: 'start', liveId: liveVideoId }));
+        updateStatus("connected");
+        setError(null);
+        if (!versionCheckedRef.current) {
+          versionCheckedRef.current = true;
+          const httpUrl = wsUrl.replace(/^ws(s?):\/\//, "http$1://");
+          fetch(`${httpUrl}/health`)
+            .then((r) => r.json())
+            .then((data) => {
+              if (data.version !== REQUIRED_SERVER_VERSION) {
+                setSnackbar({
+                  open: true,
+                  message: `유튜브 채팅 서버 버전이 맞지 않습니다. (현재: ${data.version ?? "알 수 없음"} / 필요: ${REQUIRED_SERVER_VERSION}) 최신 버전으로 업데이트해주세요.`,
+                  severity: "warning",
+                });
+              }
+            })
+            .catch(() => {});
+        }
+      };
+
+      ws.onmessage = (event) => {
+        if (!isCurrent) return;
+        try {
+          const message = JSON.parse(event.data);
+          if (message.type === "chat") {
+            // 에러 상태였더라도 채팅이 들어오면 연결된 것으로 간주하고 상태 복구 (Self-healing)
+            if (statusRef.current === "error" || statusRef.current === "disconnected") {
+              updateStatus("connected");
+              setError(null);
+            }
+            const chat = convertChat(message.data);
+            if (chat) {
+              pendingChatListRef.current.push(chat);
+            }
+          } else if (message.type === "error") {
+            console.error("❌ [YouTube] 채팅 에러:", message.error);
+            setError(message.error);
+            updateStatus("error");
+          } else if (message.type === "end") {
+            console.log("⏹️ [YouTube] 채팅 종료:", message.reason);
+            updateStatus("disconnected");
+          }
+        } catch (error) {
+          console.error("❌ [YouTube] 메시지 파싱 실패:", error);
+        }
+      };
+
+      ws.onerror = (error) => {
+        if (!isCurrent) return;
+        console.error("❌ [YouTube] 연결 에러:", error);
+        setError("WebSocket error");
+        updateStatus("error");
+      };
+
+      ws.onclose = () => {
+        if (!isCurrent) return;
+        updateStatus("disconnected");
+      };
+    } catch (error) {
+      console.error("❌ [YouTube] 연결 실패:", error);
+      setError("Connection failed");
+      updateStatus("error");
+    }
 
     return () => {
       isCurrent = false;
