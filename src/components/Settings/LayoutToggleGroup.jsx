@@ -11,7 +11,6 @@ import {
   viewPresetsAtom,
   ratioAtom,
   viewCountAtom,
-  controllerExpandedAtom,
   pointColorAtom,
 } from "@/atoms/setting";
 
@@ -52,12 +51,11 @@ export const StyledToggleButtonGroup = styled(ToggleButtonGroup, {
   };
 });
 
-export default function LayoutToggleGroup({ settingsMode }) {
+export default function LayoutToggleGroup() {
   const layoutType = useAtomValue(layoutTypeAtom);
   const [, setViewPresets] = useAtom(viewPresetsAtom);
   const [ratioKey] = useAtom(ratioAtom);
   const viewCount = useAtomValue(viewCountAtom);
-  const controllerExpanded = useAtomValue(controllerExpandedAtom);
   const pointColor = useAtomValue(pointColorAtom);
 
   const [ratio, orientation] = ratioKey.split("-");
@@ -87,30 +85,28 @@ export default function LayoutToggleGroup({ settingsMode }) {
   const availableLayouts = canvas[ratio]?.[orientation]?.layouts?.[viewCount || 1];
 
   return (
-    (controllerExpanded || settingsMode) && (
-      <Box sx={{ display: "flex", gap: "0.6rem" }}>
-        {availableLayouts && (
-          <StyledToggleButtonGroup
-            value={viewCount === 0 ? null : layoutType}
-            exclusive
-            onChange={handleChange}
-            aria-label="layout selection"
-            pointcolor={pointColor}
-            disabled={viewCount === 0}
-          >
-            {getVisibleLayoutKeys(availableLayouts).map((key, index) => (
-              <ToggleButton
-                key={key}
-                value={key}
-                aria-label={`layout ${index + 1}`}
-                sx={{ fontSize: "1.2rem" }}
-              >
-                {index + 1}
-              </ToggleButton>
-            ))}
-          </StyledToggleButtonGroup>
-        )}
-      </Box>
-    )
+    <Box sx={{ display: "flex", gap: "0.6rem" }}>
+      {availableLayouts && (
+        <StyledToggleButtonGroup
+          value={viewCount === 0 ? null : layoutType}
+          exclusive
+          onChange={handleChange}
+          aria-label="layout selection"
+          pointcolor={pointColor}
+          disabled={viewCount === 0}
+        >
+          {getVisibleLayoutKeys(availableLayouts).map((key, index) => (
+            <ToggleButton
+              key={key}
+              value={key}
+              aria-label={`layout ${index + 1}`}
+              sx={{ fontSize: "1.2rem" }}
+            >
+              {index + 1}
+            </ToggleButton>
+          ))}
+        </StyledToggleButtonGroup>
+      )}
+    </Box>
   );
 }

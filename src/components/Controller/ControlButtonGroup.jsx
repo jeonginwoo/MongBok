@@ -252,8 +252,6 @@ export default function ControlButtonGroup({ fullscreen }) {
           }
         })
       );
-    } catch (err) {
-      console.error("❌ 라이브 상태 갱신 실패:", err);
     } finally {
       setTimeout(() => setRefreshing(false), 750);
     }
@@ -277,8 +275,6 @@ export default function ControlButtonGroup({ fullscreen }) {
           }
         })
       );
-    } catch (err) {
-      console.error("❌ 라이브 상태 갱신 실패:", err);
     } finally {
       setTimeout(() => setRefreshing(false), 750);
     }
@@ -306,8 +302,6 @@ export default function ControlButtonGroup({ fullscreen }) {
           }
         })
       );
-    } catch (err) {
-      console.error("❌ 라이브 상태 갱신 실패:", err);
     } finally {
       setTimeout(() => setRefreshing(false), 750);
     }

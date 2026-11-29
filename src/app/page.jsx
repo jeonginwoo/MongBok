@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import createCache from "@emotion/cache";
 import { CacheProvider } from "@emotion/react";

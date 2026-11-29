@@ -167,9 +167,6 @@ export default function ManualArea() {
             </ToggleButton>
           </ToggleButtonGroup>
         </Box>
-        <Typography sx={{ color: "text.secondary", fontSize: "1.5rem", mb: 6, display: "none" }}>
-          멀티 스트리밍 뷰어 사용 설명서
-        </Typography>
 
         {tab === "guide" ? (
           <>
@@ -485,17 +482,6 @@ export default function ManualArea() {
           <UpdateHistory record={record} />
         )}
 
-        <Typography
-          sx={{
-            textAlign: "center",
-            color: "text.disabled",
-            fontSize: "1.2rem",
-            mt: 8,
-            display: "none",
-          }}
-        >
-          v{process.env.NEXT_PUBLIC_APP_VERSION}
-        </Typography>
       </Box>
     </Box>
   );

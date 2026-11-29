@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { Box, Tooltip, Typography } from "@mui/material";
 import { WarningAmber as WarningAmberIcon } from "@mui/icons-material";
 import { useAtomValue } from "jotai";

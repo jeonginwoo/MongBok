@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useRef } from "react";
-import { Box, Typography, Tooltip, Skeleton } from "@mui/material";
-import { PLATFORM_COLORS } from "@/data/color";
+import { Box, Tooltip, Skeleton } from "@mui/material";
 
 import TagWrap from "@/components/Common/TagWrap";
 import LiveCategory from "@/components/Info/LiveCategory";

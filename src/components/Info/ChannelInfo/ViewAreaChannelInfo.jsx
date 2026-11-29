@@ -2,7 +2,6 @@ import React from "react";
 import { Box, Typography } from "@mui/material";
 
 import LiveCategory from "@/components/Info/LiveCategory";
-import LiveTags from "@/components/Info/LiveTags";
 import UserCount from "@/components/Info/UserCount";
 import ProfileImage from "@/components/Info/ProfileImage";
 

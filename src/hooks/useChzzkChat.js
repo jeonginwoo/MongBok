@@ -321,7 +321,7 @@ export default function useChzzkChat(channelId) {
         const chatsToRender = pendingChatListRef.current.splice(0);
         setChatList((prev) => [...prev, ...chatsToRender].slice(-CHAT_MAX_COUNT));
       }
-    }, 150);
+    }, CHAT_RENDER_INTERVAL);
     return () => clearInterval(interval);
   }, []);
 

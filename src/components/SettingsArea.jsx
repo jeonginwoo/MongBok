@@ -39,7 +39,6 @@ import { RESET } from "jotai/utils";
 import {
   validatePreferences,
   applyPreferences,
-  validateThemeMode,
 } from "@/utils/preferences";
 import {
   pointerEventsEnabledAtom,
@@ -478,7 +477,7 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
   };
 
   const handleChangeTheme = (newMode) => {
-    if (validateThemeMode(newMode) === true) setThemeMode(newMode);
+    setThemeMode(newMode);
   };
 
   const handleChangePointerEvents = (event, newMode) => {
@@ -681,7 +680,7 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
             <HotkeySpan component="span" pointcolor={pointColor}>(1, 2, ...)</HotkeySpan>
           </SettingLabel>
           <Box sx={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-            <LayoutToggleGroup settingsMode />
+            <LayoutToggleGroup />
           </Box>
         </SettingRow>
 

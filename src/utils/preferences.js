@@ -373,13 +373,6 @@ export const validateChannels = async (value) => {
 export const validateLayout = async (parsedData) => {
   let channelsObj = parsedData.channels;
   if (!channelsObj) channelsObj = {};
-  else if (typeof channelsObj === "string") {
-    try {
-      channelsObj = JSON.parse(channelsObj);
-    } catch (e) {
-      channelsObj = {};
-    }
-  }
 
   // 동기화 데이터에 ratio가 없으면 적용 단계(updatePreferences)와 동일하게
   // 현재 저장된 비율로 검증하고, 그것도 없으면 기본값으로 본다
