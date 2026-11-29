@@ -30,12 +30,13 @@ import {
   controllerExpandedAtom,
   ratioAtom,
 } from "@/atoms/setting";
-import { snackbarAtom } from "@/atoms/ui";
+import { snackbarAtom, openChannelTooltipKeyAtom } from "@/atoms/ui";
 
 export default function ChannelList() {
   const [activeId, setActiveId] = useState(null);
   const [channels, setChannels] = useAtom(channelsAtom);
   const setSnackbar = useSetAtom(snackbarAtom);
+  const setOpenTooltipKey = useSetAtom(openChannelTooltipKeyAtom);
   const controllerExpanded = useAtomValue(controllerExpandedAtom);
   const ratioKey = useAtomValue(ratioAtom);
 
@@ -189,6 +190,9 @@ export default function ChannelList() {
 
   return (
     <Box
+      // 개별 툴팁이 mouseleave를 놓쳐 남아 있어도, 목록 영역을 벗어나는 순간 강제로 닫는다
+      // (툴팁은 disableInteractive라 포인터가 툴팁 위로 올라가 목록을 벗어난 것으로 오판될 일 없음)
+      onMouseLeave={() => setOpenTooltipKey(null)}
       sx={{
         display: "flex",
         flexDirection: "column",
