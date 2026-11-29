@@ -176,8 +176,6 @@ export default function useYoutubeChat(channelId) {
     const wsUrl = process.env.NEXT_PUBLIC_YOUTUBE_CHAT_WS_URL || 'ws://localhost:47200';
 
     let ws = null;
-    let reconnectTimeout = null;
-    let isIntentionallyClosed = false;
 
     const connect = () => {
       try {
@@ -246,9 +244,7 @@ export default function useYoutubeChat(channelId) {
 
         ws.onclose = () => {
           if (!isCurrent) return;
-          if (!isIntentionallyClosed && liveVideoId) {
-            updateStatus("disconnected");
-          }
+          updateStatus("disconnected");
         };
       } catch (error) {
         if (!isCurrent) return;
@@ -262,10 +258,6 @@ export default function useYoutubeChat(channelId) {
 
     return () => {
       isCurrent = false;
-      isIntentionallyClosed = true;
-      if (reconnectTimeout) {
-        clearTimeout(reconnectTimeout);
-      }
       if (ws) {
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'stop' }));
