@@ -287,7 +287,8 @@ export const currentTimePositionAtom = atom(
     const key = `${ratioKey}-${viewCount}`;
     const presets = get(viewPresetsAtom);
     const layoutType = presets[key]?.layoutType ?? "layout1";
-    const current = presets[key]?.currentTimePosition?.[layoutType] ?? "left";
+    // 읽기 쪽 기본값과 같아야 한다 — 다르면 저장값이 없을 때 첫 토글이 화면과 같은 값을 다시 써서 무반응이 된다
+    const current = presets[key]?.currentTimePosition?.[layoutType] ?? "right";
     const newValue = typeof update === "function" ? update(current) : update;
     set(viewPresetsAtom, {
       ...presets,
