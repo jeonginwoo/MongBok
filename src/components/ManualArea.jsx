@@ -233,14 +233,14 @@ export default function ManualArea() {
               icon={<AspectRatioIcon />}
               primary="화면 비율 선택 (↑ / ↓)"
               secondary={[
-                "컨트롤러의 비율 버튼으로 전체 화면 비율(예: 16:9, 9:16)을 선택합니다.",
+                "설정창의 비율 버튼으로 전체 화면 비율(예: 16:9, 9:16)을 선택합니다.",
                 "모바일에서는 기기 방향에 따라 자동 전환됩니다.",
               ]}
             />
             <Item
               icon={<ViewQuiltIcon />}
               primary="레이아웃 유형 선택 (1, 2, 3…)"
-              secondary="배치된 방송 개수에 따라 선택 가능한 레이아웃이 버튼으로 표시됩니다."
+              secondary="배치된 방송 개수에 따라 선택 가능한 레이아웃이 설정창에 버튼으로 표시됩니다."
             />
             <Item
               icon={<DragIndicatorIcon />}
