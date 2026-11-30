@@ -252,7 +252,7 @@ export const viewCountAtom = atom((get) => {
 // 비율+뷰카운트별 뷰 프리셋 (레이아웃 + 시간 위치 등)
 export const viewPresetsAtom = atomWithStorage("viewPresets", {}, storage);
 
-// 사용 중인 설정 프리셋 번호 (1~4). 설정 동기화 대상에는 포함하지 않는다.
+// 사용 중인 설정 프리셋 번호 (settingPresets.js의 PRESET_IDS 중 하나). 설정 동기화 대상에는 포함하지 않는다.
 export const activeSettingPresetAtom = atomWithStorage(
   "activeSettingPreset",
   1,

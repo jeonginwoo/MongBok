@@ -184,7 +184,8 @@ export function usePopupWindow(open, onClose, options = {}) {
     w.addEventListener("beforeunload", handleWindowClose);
 
     if (fitContentWidth) {
-      // 콘텐츠 폭에 맞춰 창의 "내부 너비"를 단 한 번 보정한다(재적용 루프 없음 → 과확장/높이 변형 없음).
+      // 콘텐츠 폭에 맞춰 창의 "내부 너비"를 보정한다. 콘텐츠 폭이 바뀔 때만 다시 맞추고(ResizeObserver),
+      // 보정 결과를 다시 재서 반복하지는 않는다 → 과확장/높이 변형 없음.
       // 너비만 변경(두 번째 인자 0)하므로 높이는 절대 건드리지 않는다.
       const BUFFER = 2;
       let fitTimer = null;

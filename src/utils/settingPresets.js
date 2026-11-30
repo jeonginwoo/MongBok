@@ -1,6 +1,6 @@
 import { ALL_SETTINGS } from "@/data/settingsOrder";
 
-// 설정 프리셋 (1~4번)
+// 설정 프리셋 (번호 목록은 아래 PRESET_IDS)
 // - "settingPresets": 번호별 스냅샷 { [id]: { settings, viewPresets } }
 // - "activeSettingPreset": 사용 중인 프리셋 번호
 // 두 키 모두 설정 동기화(ALL_SETTINGS) 대상에는 포함하지 않는다.

@@ -92,7 +92,7 @@ export default function ChzzkHlsPlayer({ hlsUrl, channel, pointerEventsEnabled, 
   // 에러 복구로 플레이어를 재생성해도 사용자가 고른 화질을 유지 (null = 아직 미결정)
   const qualityRef = useRef(null);
 
-  // 60초 폴링마다 URL의 서명 토큰이 갱신되어 문자열이 바뀔 수 있으므로,
+  // 채널 정보 갱신(주기는 설정값, 기본 60초)마다 URL의 서명 토큰이 갱신되어 문자열이 바뀔 수 있으므로,
   // 재생 중에는 새 URL을 무시하고 에러 복구 시에만 최신 URL로 재로딩한다.
   const latestUrlRef = useRef(hlsUrl);
   useEffect(() => {
@@ -329,7 +329,7 @@ export default function ChzzkHlsPlayer({ hlsUrl, channel, pointerEventsEnabled, 
     };
 
     // 백오프 딜레이 후 최신 URL로 플레이어 재생성 (즉시 재시도는 순간 장애에
-    // 재시도 횟수만 소진하므로, 대기 중 60초 폴링으로 토큰이 갱신될 여유도 준다)
+    // 재시도 횟수만 소진하므로, 대기 중 채널 정보 갱신으로 토큰이 새로 발급될 여유도 준다)
     const recreateAfterBackoff = (hls, attempt) => {
       hls.destroy();
       hlsRef.current = null;

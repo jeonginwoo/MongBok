@@ -19,7 +19,7 @@ export default function useYoutubeChat(channelId) {
   const setSnackbar = useSetAtom(snackbarAtom);
   const versionCheckedRef = useRef(false);
 
-  const [status, setStatus] = useState("idle"); // idle, loading, connected, disconnected, error
+  const [status, setStatus] = useState("idle"); // idle, loading, connected, disconnected, error, offline
   const statusRef = useRef("idle");
   const [error, setError] = useState(null);
   const [retryBuster, setRetryBuster] = useState(0);

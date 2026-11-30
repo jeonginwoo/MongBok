@@ -50,7 +50,7 @@ export default function useChzzkChat(channelId) {
   const [webSocketBuster, setWebSocketBuster] = useState(0);
   const messageCounterRef = useRef(0); // 메시지 카운터로 고유 ID 생성
 
-  const [status, setStatus] = useState("idle"); // idle, loading, connected, disconnected, error
+  const [status, setStatus] = useState("idle"); // idle, loading, connected, disconnected, error, offline
   const statusRef = useRef("idle");
   const [error, setError] = useState(null);
 

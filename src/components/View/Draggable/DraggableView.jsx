@@ -8,7 +8,9 @@ import ChzzkHlsPlayer from "@/components/View/ChzzkHlsPlayer";
 import OfflineScreen from "@/components/View/OfflineScreen";
 
 // HLS 실패 후 iframe 폴백에서 HLS 재시도까지 대기 시간.
-// 60초 폴링 주기와 맞춰 새로 서명된 HLS URL이 확보된 뒤 재시도하게 한다
+// 채널 정보 갱신 주기의 기본값(60초)에 맞춘 고정값 — 그 사이 새로 서명된 HLS URL이
+// 확보되길 기대한다. 갱신 주기 설정(channelRefreshInterval)을 따라가지는 않으므로,
+// 주기를 60초보다 길게 잡으면 이전 URL로 재시도할 수 있다
 const HLS_RETRY_DELAY = 60 * 1000;
 
 export default function DraggableView({ channel, zone, pointerEventsEnabled }) {
@@ -25,7 +27,7 @@ export default function DraggableView({ channel, zone, pointerEventsEnabled }) {
   const channelId = channel?.id;
 
   // 방송 세션이 바뀌면(재시작 등) 폴백 상태 초기화
-  // liveHlsUrl은 폴링마다 토큰이 갱신되어 바뀔 수 있으므로 기준으로 쓰지 않는다
+  // liveHlsUrl은 채널 정보 갱신마다 토큰이 갱신되어 바뀔 수 있으므로 기준으로 쓰지 않는다
   useEffect(() => {
     setHlsFailed(false);
   }, [channel?.isLive, channel?.openDate]);

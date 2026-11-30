@@ -19,7 +19,7 @@ function BalloonIcon() {
   );
 }
 
-// SOOP 별풍선 고정 색상
+// SOOP 별풍선 — 색상은 개수 구간별로 달라진다 (getBalloonColor)
 function BalloonChatRow({ chat }) {
   const { nickname, badges, emojis, message, balloonAmount } = chat;
   const color = getBalloonColor(balloonAmount);
