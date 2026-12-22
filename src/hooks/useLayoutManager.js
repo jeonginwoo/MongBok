@@ -5,7 +5,9 @@ import {
   ratioAtom,
   viewCountAtom,
   channelsAtom,
+  pinnedPlacementAtom,
 } from "@/atoms/setting";
+import { RESET } from "jotai/utils";
 import { canvas } from "@/data/canvas";
 import { updatePreferences, validateChannels } from "@/utils/preferences";
 
@@ -20,6 +22,7 @@ export const useLayoutManager = () => {
   const [ratio, setRatio] = useAtom(ratioAtom);
   const viewCount = useAtomValue(viewCountAtom);
   const setChannels = useSetAtom(channelsAtom);
+  const [pinnedPlacement, setPinnedPlacement] = useAtom(pinnedPlacementAtom);
 
   const selectRatio = (newRatioKey) => {
     if (newRatioKey === ratio) {
@@ -32,6 +35,12 @@ export const useLayoutManager = () => {
     setRatio(newRatioKey);
 
     const maxViewCount = newRatioConfig.maxViewCount ?? 1;
+
+    // 기억한 채널 수가 새 비율의 최대 배치 수를 넘으면 배치 기억을 끈다.
+    // 켜 두면 아래에서 밀려난 채널(또는 나중에 복귀하는 채널)이 다시 배치되며 최대 수를 넘긴다
+    if (pinnedPlacement.length > maxViewCount) {
+      setPinnedPlacement(RESET);
+    }
 
     if (viewCount > maxViewCount) {
       setChannels((prevChannels) => {

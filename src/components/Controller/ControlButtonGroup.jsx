@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import {
   Box,
   IconButton,
@@ -29,6 +29,7 @@ import {
   recordAtom,
   autoRecordEnabledAtom,
   autoHideOfflineAtom,
+  pinnedPlacementAtom,
   channelRefreshIntervalAtom,
   recordStopConditionAtom,
   ratioAtom,
@@ -41,6 +42,7 @@ import { isDraggingAtom, isRecordingAtom, recordingStartedAtAtom, settingsOpenAt
 import { POINT_COLORS } from "@/data/color";
 import { canvas, getVisibleLayoutKeys } from "@/data/canvas";
 import { useLayoutManager } from "@/hooks/useLayoutManager";
+import { syncPinnedOrder, restorePinned, toStoredChannels } from "@/utils/pinnedPlacement";
 
 const iconStyle = { fontSize: "2.4rem" };
 
@@ -107,10 +109,14 @@ export default function ControlButtonGroup({ fullscreen }) {
   const autoHideOffline = useAtomValue(autoHideOfflineAtom);
   const autoHideOfflineRef = useRef(autoHideOffline);
   useEffect(() => { autoHideOfflineRef.current = autoHideOffline; }, [autoHideOffline]);
+  const [pinnedPlacement, setPinnedPlacement] = useAtom(pinnedPlacementAtom);
+  const pinnedPlacementRef = useRef(pinnedPlacement);
+  useEffect(() => { pinnedPlacementRef.current = pinnedPlacement; }, [pinnedPlacement]);
   const recordStopCondition = useAtomValue(recordStopConditionAtom);
   const recordStopConditionRef = useRef(recordStopCondition);
   useEffect(() => { recordStopConditionRef.current = recordStopCondition; }, [recordStopCondition]);
-  const prevZone1LiveRef = React.useRef(undefined);
+  // 채널별 직전 라이브 여부 (자동 녹화의 "방송 시작" 판정용)
+  const prevLiveByKeyRef = useRef({});
   const isRecordingRef = useRef(isRecording);
   useEffect(() => { isRecordingRef.current = isRecording; }, [isRecording]);
   const channelsRef = useRef(channels);
@@ -124,9 +130,14 @@ export default function ControlButtonGroup({ fullscreen }) {
     [channels]
   );
 
+  // 기억된 채널은 숨겨져 있어도 배치 채널과 같은 주기로 갱신해야 복귀를 제때 감지한다.
+  // 그래서 배치 채널이 하나도 없어도(전부 오프라인으로 숨겨진 상태) 이 타이머는 돌아야 한다
   const hasZonedChannels = useMemo(
-    () => Object.values(channels).some((c) => c.zoneId !== null),
-    [channels]
+    () =>
+      Object.values(channels).some(
+        (c) => c.zoneId !== null || pinnedPlacement.includes(c.key)
+      ),
+    [channels, pinnedPlacement]
   );
 
   const ratio = useAtomValue(ratioAtom);
@@ -139,22 +150,49 @@ export default function ControlButtonGroup({ fullscreen }) {
   const activePointColor =
     POINT_COLORS[pointColor]?.[themeMode] || POINT_COLORS["default"][themeMode];
 
+  // 현재 배치 기억: 순서 조작을 기억에 반영하고, 방송을 재개한 채널을 기억한 순서로 되돌린다.
+  // 갱신 경로(자동·수동·채팅 뷰·초기 로드)가 여러 곳이라 전환 시점마다 끼워 넣지 않고
+  // 채널 상태를 보고 한 곳에서 처리한다
   useEffect(() => {
-    const zone1Channel = Object.values(channels).find((c) => c.zoneId === 1);
-    const isLive = zone1Channel?.isLive === true;
+    if (pinnedPlacement.length === 0) return;
 
-    // 자동 녹화: 1번 채널이 라이브를 시작하면 녹화 시작
+    const synced = syncPinnedOrder(pinnedPlacement, channels);
+    if (synced !== pinnedPlacement) setPinnedPlacement(synced);
+
+    const restored = restorePinned(channels, synced);
+    if (restored !== channels) {
+      setChannels((prev) => restorePinned(prev, synced));
+      window.localStorage.setItem("channels", JSON.stringify(toStoredChannels(restored)));
+    }
+  }, [channels, pinnedPlacement, setChannels, setPinnedPlacement]);
+
+  useEffect(() => {
+    const channelList = Object.values(channels);
+    const zone1Channel = channelList.find((c) => c.zoneId === 1);
+    const prevLive = prevLiveByKeyRef.current;
+
+    // 자동 녹화: 1번 자리에 있는 채널 "자신"이 오프라인 → 라이브가 되면 녹화 시작.
+    // 자리 기준(1번 자리가 오프라인 → 라이브)으로 보면, 자동 숨김으로 다른 라이브 채널이
+    // 1번을 채운 뒤 원래 채널이 복귀해도 자리는 계속 라이브라 재녹화가 걸리지 않는다.
+    // 반대로 이미 방송 중인 채널을 1번으로 옮기기만 한 경우는 방송 시작이 아니므로 제외된다
     // (녹화 종료는 recordStopCondition 기준으로 useScreenRecorder / applyLiveStatusUpdate에서 처리)
     // 녹화 기능이 숨김 상태면 트리거하지 않는다 — 과거 설정으로 autoRecordEnabled가
     // 남아 있어도 보이지 않는 녹화가 시작되는 일이 없도록
     if (record && autoRecordEnabled) {
-      if (prevZone1LiveRef.current === false && isLive) {
+      if (zone1Channel?.isLive === true && prevLive[zone1Channel.key] === false) {
         setIsRecording(true);
       }
     }
 
-    prevZone1LiveRef.current = isLive;
-  }, [channels, record, autoRecordEnabled, setIsRecording, isRecording]);
+    // 기억됐지만 아직 화면에 없는 채널은 라이브로 기록하지 않는다 — 복귀는 "라이브 확인 →
+    // 재배치" 두 단계로 반영되므로, 재배치돼 1번에 들어오는 순간을 방송 시작으로 잡기 위함
+    const nextLive = {};
+    channelList.forEach((c) => {
+      const awaitingRestore = !c.isVisible && pinnedPlacement.includes(c.key);
+      nextLive[c.key] = !awaitingRestore && c.isLive === true;
+    });
+    prevLiveByKeyRef.current = nextLive;
+  }, [channels, pinnedPlacement, record, autoRecordEnabled, setIsRecording]);
 
   const hasVisibleChannels = Object.values(channels).some((c) => c.isVisible);
   // 버튼이 숨김/비활성일 때는 단축키(O)로도 토글되지 않도록 버튼과 같은 조건을 공유
@@ -257,14 +295,16 @@ export default function ControlButtonGroup({ fullscreen }) {
     }
   }, [channels, refreshing, applyLiveStatusUpdate, channelRefreshInterval]);
 
-  // zoneId가 부여된 채널만 갱신 (자동, 주기는 channelRefreshInterval 설정값)
+  // zoneId가 부여된 채널 + 기억된(복귀 대기) 채널 갱신 (자동, 주기는 channelRefreshInterval 설정값)
   const handleAutoRefreshZoned = useCallback(async () => {
     if (refreshingRef.current) return;
     setRefreshing(true);
     setTimeToNextRefresh(channelRefreshInterval);
 
     try {
-      const entries = Object.entries(channelsRef.current).filter(([, item]) => item.zoneId !== null);
+      const entries = Object.entries(channelsRef.current).filter(
+        ([key, item]) => item.zoneId !== null || pinnedPlacementRef.current.includes(key)
+      );
       await Promise.all(
         entries.map(async ([channelKey, item]) => {
           try {
@@ -287,7 +327,10 @@ export default function ControlButtonGroup({ fullscreen }) {
     setTimeToNextListRefresh(600);
 
     try {
-      const entries = Object.entries(channelsRef.current).filter(([, item]) => item.zoneId === null);
+      // 기억된 채널은 배치 채널 쪽 주기로 갱신하므로 여기서는 제외
+      const entries = Object.entries(channelsRef.current).filter(
+        ([key, item]) => item.zoneId === null && !pinnedPlacementRef.current.includes(key)
+      );
       await Promise.all(
         entries.map(async ([channelKey, item]) => {
           try {

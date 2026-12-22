@@ -29,7 +29,9 @@ import {
   channelsAtom,
   controllerExpandedAtom,
   ratioAtom,
+  pinnedPlacementAtom,
 } from "@/atoms/setting";
+import { RESET } from "jotai/utils";
 import { snackbarAtom, openChannelTooltipKeyAtom } from "@/atoms/ui";
 
 export default function ChannelList() {
@@ -39,6 +41,7 @@ export default function ChannelList() {
   const setOpenTooltipKey = useSetAtom(openChannelTooltipKeyAtom);
   const controllerExpanded = useAtomValue(controllerExpandedAtom);
   const ratioKey = useAtomValue(ratioAtom);
+  const [pinnedPlacement, setPinnedPlacement] = useAtom(pinnedPlacementAtom);
 
   const [ratio, orientation] = ratioKey.split("-");
   const maxViewCount = canvas[ratio]?.[orientation]?.maxViewCount ?? 1;
@@ -52,10 +55,17 @@ export default function ChannelList() {
   );
 
   const visible = channelArray.filter((c) => c.isVisible);
+  // 전부 오프라인으로 숨겨져 배치된 채널이 없을 때는 감쌀 대상이 없으므로 테두리를 그리지 않는다
+  const pinnedOutline = pinnedPlacement.length > 0 && visible.length > 0;
   const hidden = channelArray.filter((c) => !c.isVisible);
+  // 복귀 대기: 배치 기억에 들어 있지만 오프라인으로 숨겨진 채널 (기억한 배치 순서대로).
+  // 시청자 수 0이라 일반 목록에서는 맨 아래로 밀려 스크롤 밖에 가려지므로 따로 묶어 위에 고정한다
+  const awaitingRestore = pinnedPlacement
+    .map((key) => channels[key])
+    .filter((c) => c && !c.isVisible);
 
   const sortedHidden = React.useMemo(() => {
-    return [...hidden].sort((a, b) => {
+    return hidden.filter((c) => !pinnedPlacement.includes(c.key)).sort((a, b) => {
       if (!!a._loading !== !!b._loading) {
         return a._loading ? 1 : -1;
       }
@@ -64,7 +74,7 @@ export default function ChannelList() {
       }
       return (a.name || "").localeCompare(b.name || "");
     });
-  }, [hidden]);
+  }, [hidden, pinnedPlacement]);
 
   const activeChannel = activeId
     ? channelArray.find((c) => c.key === activeId)
@@ -107,6 +117,16 @@ export default function ChannelList() {
   };
 
   const handleToggle = (channelKey) => {
+    // 채널을 직접 새로 배치하거나 목록으로 내리면 기억한 배치와 어긋나므로 배치 기억을 끈다.
+    // 끄지 않으면 방금 내린 채널이 방송 중이라는 이유로 곧바로 다시 배치된다.
+    // (최대 개수 초과로 배치가 거부되는 경우는 바뀌는 것이 없으니 유지)
+    const target = channels[channelKey];
+    const placementBlocked =
+      target && !target.isVisible && visible.length >= maxViewCount;
+    if (pinnedPlacement.length > 0 && !placementBlocked) {
+      setPinnedPlacement(RESET);
+    }
+
     setChannels((prev) => {
       const updated = structuredClone(prev);
       const target = updated[channelKey];
@@ -156,6 +176,12 @@ export default function ChannelList() {
   };
 
   const handleDelete = async (channelKey) => {
+    // 삭제된 채널만 기억에서 빼고 나머지 배치 기억은 유지
+    if (pinnedPlacement.includes(channelKey)) {
+      const remaining = pinnedPlacement.filter((key) => key !== channelKey);
+      setPinnedPlacement(remaining.length > 0 ? remaining : RESET);
+    }
+
     setChannels((prev) => {
       const updated = structuredClone(prev);
       delete updated[channelKey];
@@ -209,15 +235,31 @@ export default function ChannelList() {
           items={visible.map((c) => c.key)}
           strategy={verticalListSortingStrategy}
         >
-          <List sx={{ pr: 1.5, pl: 1.5, pt: 0, pb: 0 }}>
-            {visible.map((channel) => (
-              <SortableItem
-                key={channel.key}
-                channel={channel}
-                onToggle={handleToggle}
-              />
-            ))}
-          </List>
+          {/* 배치 기억이 켜져 있으면 배치된 채널 묶음을 테두리로 감싸 표시한다.
+              좌우는 mx(6px) + 테두리(0.1rem) + px(0.5rem)로 기존 여백(12px)과 같게 맞춰
+              켜고 끌 때 항목 폭이 변하지 않게 한다 */}
+          <Box
+            sx={{
+              mx: 0.75,
+              px: "0.5rem",
+              pt: pinnedOutline ? 1 : 0,
+              mb: pinnedOutline ? 1 : 0,
+              border: "0.1rem solid",
+              borderColor: pinnedOutline ? "primary.main" : "transparent",
+              borderRadius: "2.8rem",
+              transition: "border-color 0.2s ease, padding 0.2s ease, margin 0.2s ease",
+            }}
+          >
+            <List sx={{ p: 0 }}>
+              {visible.map((channel) => (
+                <SortableItem
+                  key={channel.key}
+                  channel={channel}
+                  onToggle={handleToggle}
+                />
+              ))}
+            </List>
+          </Box>
         </SortableContext>
 
         <DragOverlay adjustScale={false}>
@@ -248,6 +290,33 @@ export default function ChannelList() {
       <Divider sx={{ mt: 1, mb: 2, mx: 1.5, fontSize: "1.2rem", color: "text.disabled", borderColor: "border.primary", userSelect: "none" }}>
         {visible.length} / {maxViewCount}
       </Divider>
+
+      {/* 복귀 대기 묶음 — 배치된 채널 묶음과 같은 모양에 점선 테두리. 스크롤 영역 밖에 둬 항상 보이게 한다 */}
+      {awaitingRestore.length > 0 && (
+        <Box
+          sx={{
+            mx: 0.75,
+            px: "0.5rem",
+            pt: 1,
+            mb: 1,
+            border: "0.1rem dashed",
+            borderColor: "primary.main",
+            borderRadius: "2.8rem",
+            flexShrink: 0,
+          }}
+        >
+          <List disablePadding>
+            {awaitingRestore.map((channel) => (
+              <HiddenItem
+                key={channel.key}
+                channel={channel}
+                onToggle={handleToggle}
+                onDelete={handleDelete}
+              />
+            ))}
+          </List>
+        </Box>
+      )}
 
       {sortedHidden.length > 0 && (
         <>

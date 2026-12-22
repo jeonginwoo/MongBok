@@ -177,6 +177,15 @@ export const autoHideOfflineAtom = atomWithStorage(
   storage
 );
 
+// 현재 배치 기억 — 켜는 시점에 화면에 배치돼 있던 채널 키를 배치 순서대로 담는다 (빈 배열 = 꺼짐).
+// 오프라인 자동 숨김으로 내려간 채널이 방송을 재개하면 이 순서대로 다시 배치한다 (utils/pinnedPlacement.js).
+// 채널 목록에 묶인 값이라 설정 동기화(ALL_SETTINGS)·프리셋 스냅샷에는 넣지 않는다
+export const pinnedPlacementAtom = atomWithStorage(
+  "pinnedPlacement",
+  [],
+  storage
+);
+
 // 배치된(zoneId 부여) 채널의 방송 정보 자동 갱신 주기 (초)
 // 설정 UI 없이 설정 동기화 JSON으로만 조절한다 (record 키와 같은 방식).
 // 낮출수록 방제·라이브 상태 변화를 빨리 감지하지만 플랫폼 API 호출이 잦아진다
@@ -435,6 +444,8 @@ export const applySettingsSnapshotAtom = atom(null, (_get, set, snapshot) => {
   }
   set(viewPresetsAtom, snapshot.viewPresets || {});
 
+  // 채널 목록이 통째로 바뀌므로 이전 목록 기준으로 기억한 배치는 버린다
+  set(pinnedPlacementAtom, RESET);
   set(channelsAtom, {});
   loadChannels(settings.channels || {}, (update) => set(channelsAtom, update));
 });

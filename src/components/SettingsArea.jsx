@@ -17,6 +17,8 @@ import {
   MenuItem,
   FormControl,
   CircularProgress,
+  Collapse,
+  Fade,
 } from "@mui/material";
 import {
   Mouse as MouseIcon,
@@ -48,6 +50,7 @@ import {
   pointColorAtom,
   chatFontSizeAdjustmentAtom,
   autoHideOfflineAtom,
+  pinnedPlacementAtom,
   channelRefreshIntervalAtom,
   chzzkHlsLatencyAtom,
   chzzkHlsVolumeAtom,
@@ -76,6 +79,7 @@ import {
   applySettingsSnapshotAtom,
 } from "@/atoms/setting";
 import { captureSnapshot } from "@/utils/settingPresets";
+import { getPlacedKeys } from "@/utils/pinnedPlacement";
 import { getRecordDirectory, setRecordDirectory, clearRecordDirectory } from "@/utils/recordDirectoryStorage";
 import { snackbarAtom } from "@/atoms/ui";
 import { POINT_COLORS } from "@/data/color";
@@ -152,6 +156,45 @@ const SettingToggleGroup = styled(ToggleButtonGroup, {
   },
 }));
 
+// 상위 설정이 켜져야 나타나는 하위 설정 행 — 갑자기 생기면 알아채기 어려워
+// 위에서 미끄러져 내려오며 서서히 나타나게 한다 (사라질 때는 반대로).
+// mt: -2 / pt: 2 는 설정 목록 컨테이너의 gap(2)을 상쇄하기 위한 값 — 접힌 높이 0일 때
+// gap만 남아 여백이 튀는 것을 막는다. 컨테이너 gap을 바꾸면 함께 바꿔야 한다.
+// justifyContent: flex-end 는 내용을 아래쪽에 붙여, 높이가 늘어나는 동안 행이 위에서 내려오게 한다
+const SETTING_REVEAL_MS = 250;
+
+function SettingReveal({ in: open, children }) {
+  return (
+    <Collapse
+      in={open}
+      timeout={SETTING_REVEAL_MS}
+      unmountOnExit
+      sx={{
+        mt: -2,
+        // 스크롤 컨테이너(flex column) 안에서 overflow hidden 요소가 0까지 줄어드는 것 방지
+        flexShrink: 0,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "flex-end",
+      }}
+    >
+      {/* 페이드는 슬라이드와 같은 시간에 끝난다 — 행이 멈추는 순간 완전히 불투명해진다.
+          대신 곡선을 뒤로 몰아(급한 ease-in) 내려오는 동안은 거의 투명하게 머물다 끝에서 또렷해지게 한다.
+          사라질 때는 그 반대로, 접히기 시작하자마자 투명해진다 */}
+      <Fade
+        in={open}
+        timeout={SETTING_REVEAL_MS}
+        easing={{
+          enter: "cubic-bezier(0.85, 0, 1, 1)",
+          exit: "cubic-bezier(0, 0, 0.15, 1)",
+        }}
+      >
+        <Box sx={{ pt: 2 }}>{children}</Box>
+      </Fade>
+    </Collapse>
+  );
+}
+
 function SettingSelect({ pointcolor, sx, children, ...props }) {
   return (
     <FormControl size="small" sx={{ minWidth: 100 }}>
@@ -225,6 +268,7 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
   const [pointColor, setPointColor] = useAtom(pointColorAtom);
   const [chatFontSizeAdjustment, setChatFontSizeAdjustment] = useAtom(chatFontSizeAdjustmentAtom);
   const [autoHideOffline, setAutoHideOffline] = useAtom(autoHideOfflineAtom);
+  const [pinnedPlacement, setPinnedPlacement] = useAtom(pinnedPlacementAtom);
   // 설정 UI 없이 동기화 JSON으로만 조절하는 키 — JSON 패널 갱신과 안내 문구에만 사용
   const channelRefreshInterval = useAtomValue(channelRefreshIntervalAtom);
   const [chzzkHlsLatency, setChzzkHlsLatency] = useAtom(chzzkHlsLatencyAtom);
@@ -381,7 +425,30 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
   };
 
   const handleToggleAutoHideOffline = () => {
+    // 배치 기억은 자동 숨김으로 내려간 채널을 되돌리는 기능이라, 자동 숨김을 끄면 함께 끈다
+    if (autoHideOffline && pinnedPlacement.length > 0) {
+      setPinnedPlacement(RESET);
+    }
     setAutoHideOffline(!autoHideOffline);
+  };
+
+  const handleTogglePinnedPlacement = () => {
+    if (pinnedPlacement.length > 0) {
+      setPinnedPlacement(RESET);
+      return;
+    }
+
+    // 켜는 시점의 배치를 기억하는 기능이라 배치된 채널이 없으면 기억할 것이 없다
+    const placedKeys = getPlacedKeys(channels);
+    if (placedKeys.length === 0) {
+      setSnackbar({
+        open: true,
+        message: "현재 배치 기억은 화면에 채널을 배치한 뒤 켤 수 있습니다.",
+        severity: "warning",
+      });
+      return;
+    }
+    setPinnedPlacement(placedKeys);
   };
 
   const handleToggleAutoRecord = () => {
@@ -694,7 +761,7 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
         </SettingRow>
 
         {/* 현재 시간 위치 */}
-        {showCurrentTime && (
+        <SettingReveal in={showCurrentTime}>
           <SettingRow>
             <SettingLabel>
               현재 시간 위치{" "}
@@ -717,7 +784,7 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
               </ToggleButton>
             </SettingToggleGroup>
           </SettingRow>
-        )}
+        </SettingReveal>
 
         {/* 화면 조작 모드 */}
         <SettingRow>
@@ -809,6 +876,29 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
           </SettingLabel>
           <SettingSwitch checked={autoHideOffline} onChange={handleToggleAutoHideOffline} />
         </SettingRow>
+
+        {/* 현재 배치 기억 (오프라인 자동 숨김의 하위 설정) */}
+        <SettingReveal in={autoHideOffline}>
+          <SettingRow>
+            <SettingLabel sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+              현재 배치 기억
+              <Tooltip
+                slotProps={tooltipSlotProps}
+                title={
+                  <Box component="ul" sx={{ pl: 2, m: 0 }}>
+                    <li>켜는 시점에 화면에 배치된 채널과 순서를 기억합니다</li>
+                    <li>오프라인으로 숨겨진 채널이 방송을 다시 시작하면 기억한 순서대로 다시 배치합니다</li>
+                    <li>채널을 직접 새로 배치하거나 목록으로 내리면 꺼집니다 (순서 변경은 유지)</li>
+                  </Box>
+                }
+                placement="top"
+              >
+                <InfoOutlinedIcon sx={{ fontSize: "1.4rem", color: "text.secondary", cursor: "default" }} />
+              </Tooltip>
+            </SettingLabel>
+            <SettingSwitch checked={pinnedPlacement.length > 0} onChange={handleTogglePinnedPlacement} />
+          </SettingRow>
+        </SettingReveal>
 
         {/* 치지직 딜레이 */}
         <SettingRow>
@@ -1108,7 +1198,7 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
         </SettingRow>
 
         {/* 알림음 볼륨 */}
-        {recordSoundEnabled && (
+        <SettingReveal in={recordSoundEnabled}>
           <SettingRow>
             <SettingLabel>
               알림음 크기
@@ -1132,7 +1222,7 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
               />
             </Box>
           </SettingRow>
-        )}
+        </SettingReveal>
 
         </>)}
 

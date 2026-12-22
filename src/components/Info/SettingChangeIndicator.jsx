@@ -13,6 +13,7 @@ import {
   chzzkHlsLatencyAtom,
   controllerExpandedAtom,
   currentTimePositionAtom,
+  pinnedPlacementAtom,
   recordAtom,
   autoRecordEnabledAtom,
   recordStopConditionAtom,
@@ -48,6 +49,8 @@ export default function SettingChangeIndicator() {
   const chzzkHlsLatency = useAtomValue(chzzkHlsLatencyAtom);
   const controllerExpanded = useAtomValue(controllerExpandedAtom);
   const currentTimePosition = useAtomValue(currentTimePositionAtom);
+  // 배치 기억은 채널 조작으로 저절로 꺼질 수 있어, 꺼진 사실을 여기서 알린다
+  const pinnedPlacementOn = useAtomValue(pinnedPlacementAtom).length > 0;
   // 녹화 기능 숨김 상태에서는 녹화 관련 변경 알림도 함께 숨긴다
   const record = useAtomValue(recordAtom);
   const autoRecordEnabled = useAtomValue(autoRecordEnabledAtom);
@@ -70,6 +73,7 @@ export default function SettingChangeIndicator() {
   const prevChzzkHlsLatency = usePrevious(chzzkHlsLatency);
   const prevControllerExpanded = usePrevious(controllerExpanded);
   const prevCurrentTimePosition = usePrevious(currentTimePosition);
+  const prevPinnedPlacementOn = usePrevious(pinnedPlacementOn);
   const prevAutoRecordEnabled = usePrevious(autoRecordEnabled);
   const prevRecordStopCondition = usePrevious(recordStopCondition);
   const prevRecordSplitOnZone1Change = usePrevious(recordSplitOnZone1Change);
@@ -126,6 +130,11 @@ export default function SettingChangeIndicator() {
       controllerExpanded !== prevControllerExpanded
     ) {
       message = `컨트롤러: ${controllerExpanded ? "펼침" : "접힘"}`;
+    } else if (
+      prevPinnedPlacementOn !== undefined &&
+      pinnedPlacementOn !== prevPinnedPlacementOn
+    ) {
+      message = `현재 배치 기억: ${pinnedPlacementOn ? "켜짐" : "꺼짐"}`;
     } else if (
       record &&
       prevAutoRecordEnabled !== undefined &&
@@ -196,6 +205,7 @@ export default function SettingChangeIndicator() {
   }, [
     ratioKey, layoutType, themeMode, showCurrentTime, pointerEventsEnabled,
     chatFontSizeAdjustment, chzzkHlsLatency, controllerExpanded, currentTimePosition,
+    pinnedPlacementOn, prevPinnedPlacementOn,
     record,
     autoRecordEnabled, recordStopCondition, recordSplitOnZone1Change, pointColor,
     recordQuality, recordFrameRate,
