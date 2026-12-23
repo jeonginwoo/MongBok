@@ -888,6 +888,7 @@ export default function SettingsArea({ onClose, dialogContainerRef }) {
                   <Box component="ul" sx={{ pl: 2, m: 0 }}>
                     <li>켜는 시점에 화면에 배치된 채널과 순서를 기억합니다</li>
                     <li>오프라인으로 숨겨진 채널이 방송을 다시 시작하면 기억한 순서대로 다시 배치합니다</li>
+                    <li>기억 중인 채널은 채널 목록에 테두리로 표시되며, 자동 숨김된 채널은 점선 테두리로 표시됩니다</li>
                     <li>채널을 직접 새로 배치하거나 목록으로 내리면 꺼집니다 (순서 변경은 유지)</li>
                   </Box>
                 }
