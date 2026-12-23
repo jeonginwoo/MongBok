@@ -34,6 +34,10 @@ import {
 import { RESET } from "jotai/utils";
 import { snackbarAtom, openChannelTooltipKeyAtom } from "@/atoms/ui";
 
+// 묶음 테두리 곡률 — 안쪽 항목(높이 5.6rem 알약, 반지름 2.8rem)과 동심원이 되도록
+// 항목 반지름 + 틈(0.5rem) + 테두리(0.1rem)로 맞춘다. 같은 값이면 모서리에서 틈이 벌어져 어긋나 보인다
+const GROUP_OUTLINE_RADIUS = "3.4rem";
+
 export default function ChannelList() {
   const [activeId, setActiveId] = useState(null);
   const [channels, setChannels] = useAtom(channelsAtom);
@@ -242,11 +246,13 @@ export default function ChannelList() {
             sx={{
               mx: 0.75,
               px: "0.5rem",
-              pt: pinnedOutline ? 1 : 0,
+              // 위아래 틈도 좌우(0.5rem)와 같게 — 아래쪽은 마지막 항목의 mb가 틈이 된다
+              pt: pinnedOutline ? "0.5rem" : 0,
               mb: pinnedOutline ? 1 : 0,
+              "& li:last-of-type": { mb: pinnedOutline ? "0.5rem" : 1 },
               border: "0.1rem solid",
               borderColor: pinnedOutline ? "primary.main" : "transparent",
-              borderRadius: "2.8rem",
+              borderRadius: GROUP_OUTLINE_RADIUS,
               transition: "border-color 0.2s ease, padding 0.2s ease, margin 0.2s ease",
             }}
           >
@@ -297,11 +303,12 @@ export default function ChannelList() {
           sx={{
             mx: 0.75,
             px: "0.5rem",
-            pt: 1,
+            pt: "0.5rem",
             mb: 1,
+            "& li:last-of-type": { mb: "0.5rem" },
             border: "0.1rem dashed",
             borderColor: "primary.main",
-            borderRadius: "2.8rem",
+            borderRadius: GROUP_OUTLINE_RADIUS,
             flexShrink: 0,
           }}
         >
