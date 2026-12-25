@@ -121,14 +121,31 @@ export default function ChannelList() {
   };
 
   const handleToggle = (channelKey) => {
-    // 채널을 직접 새로 배치하거나 목록으로 내리면 기억한 배치와 어긋나므로 배치 기억을 끈다.
-    // 끄지 않으면 방금 내린 채널이 방송 중이라는 이유로 곧바로 다시 배치된다.
-    // (최대 개수 초과로 배치가 거부되는 경우는 바뀌는 것이 없으니 유지)
+    // 배치 기억이 켜져 있으면 직접 배치하거나 내리는 조작을 기억 대상에 그대로 반영한다 (기능은 유지).
     const target = channels[channelKey];
-    const placementBlocked =
-      target && !target.isVisible && visible.length >= maxViewCount;
-    if (pinnedPlacement.length > 0 && !placementBlocked) {
-      setPinnedPlacement(RESET);
+    if (target && pinnedPlacement.length > 0) {
+      if (pinnedPlacement.includes(channelKey)) {
+        // 내린 채널을 기억에 남겨 두면 방송 중이라는 이유로 곧바로 다시 배치되므로 기억에서 뺀다.
+        // 마지막 채널까지 빠지면 기억할 것이 없으니 꺼진다 (빈 배열 = 꺼짐)
+        const remaining = pinnedPlacement.filter((key) => key !== channelKey);
+        setPinnedPlacement(remaining.length > 0 ? remaining : RESET);
+        // 복귀 대기 채널은 이미 목록에 내려가 있어 기억에서 빼는 것으로 끝난다
+        if (!target.isVisible) return;
+      } else if (!target.isVisible) {
+        // 복귀 대기 채널도 돌아오면 자리를 차지하므로, 배치 수가 아니라 기억한 수로 막는다
+        if (pinnedPlacement.length >= maxViewCount) {
+          setSnackbar({
+            open: true,
+            message: `표시 가능한 채널은 복귀 대기를 포함해 최대 ${maxViewCount}개입니다.`,
+            severity: "warning",
+          });
+          return;
+        }
+        setPinnedPlacement([...pinnedPlacement, channelKey]);
+        // 방송 중이 아닌 채널은 배치하지 않고 복귀 대기로만 둔다 — 방송을 시작하면 복구 로직이 배치한다.
+        // 상태를 아직 모르는 채널(로딩 중)도 같은 경로로 보내 라이브가 확인되면 배치되게 한다
+        if (target.isLive !== true) return;
+      }
     }
 
     setChannels((prev) => {

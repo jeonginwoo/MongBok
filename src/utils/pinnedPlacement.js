@@ -30,9 +30,39 @@ export const syncPinnedOrder = (pinned, channels) => {
   return next.every((key, i) => key === pinned[i]) ? pinned : next;
 };
 
+// 기억된 채널 중 오프라인으로 확인됐는데 화면에 남아 있는 채널을 목록으로 내린다 (복귀 대기).
+// 자동 숨김은 방송 중 → 오프라인 전환만 보기 때문에, 켜는 시점에 이미 오프라인이었거나
+// 앱을 닫아 둔 사이 방송이 끝난 채널은 화면에 남는다 — 그 빈틈을 상태 기준으로 메운다.
+// lastRefreshed가 없으면 상태 조회에 성공한 적이 없는 것(초기값 isLive: false)이라 오프라인으로 단정하지 않는다
+const hideOfflinePinned = (channels, pinned) => {
+  const toHide = pinned.filter((key) => {
+    const ch = channels[key];
+    return ch && ch.isVisible && ch.isLive === false && !ch._loading && ch.lastRefreshed != null;
+  });
+  if (toHide.length === 0) return channels;
+
+  const updated = { ...channels };
+  toHide.forEach((key) => {
+    updated[key] = { ...updated[key], isVisible: false, zoneId: null };
+  });
+  Object.values(updated)
+    .filter((c) => c.isVisible)
+    .sort(byZone)
+    .forEach((c, index) => {
+      updated[c.key] = { ...updated[c.key], zoneId: index + 1 };
+    });
+
+  return updated;
+};
+
+// 기억된 채널을 방송 상태에 맞춘다 — 오프라인이면 내리고, 방송 중이면 되돌린다.
+// 두 조건(isLive false / true)이 겹치지 않아 서로 되돌리며 반복되지 않는다
+export const applyPinned = (channels, pinned) =>
+  restorePinned(hideOfflinePinned(channels, pinned), pinned);
+
 // 기억된 채널 중 방송 중인데 화면에 없는 채널을 다시 배치하고, 기억한 순서대로 번호를 매긴다.
 // 전환(오프라인→라이브) 감지가 아니라 상태 기준이라 새로고침 직후에도 복구된다
-export const restorePinned = (channels, pinned) => {
+const restorePinned = (channels, pinned) => {
   const toRestore = pinned.filter((key) => {
     const ch = channels[key];
     return ch && ch.isLive === true && !ch.isVisible && !ch._loading;

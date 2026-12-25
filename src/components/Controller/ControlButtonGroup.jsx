@@ -42,7 +42,7 @@ import { isDraggingAtom, isRecordingAtom, recordingStartedAtAtom, settingsOpenAt
 import { POINT_COLORS } from "@/data/color";
 import { canvas, getVisibleLayoutKeys } from "@/data/canvas";
 import { useLayoutManager } from "@/hooks/useLayoutManager";
-import { syncPinnedOrder, restorePinned, toStoredChannels } from "@/utils/pinnedPlacement";
+import { syncPinnedOrder, applyPinned, toStoredChannels } from "@/utils/pinnedPlacement";
 
 const iconStyle = { fontSize: "2.4rem" };
 
@@ -150,7 +150,8 @@ export default function ControlButtonGroup({ fullscreen }) {
   const activePointColor =
     POINT_COLORS[pointColor]?.[themeMode] || POINT_COLORS["default"][themeMode];
 
-  // 현재 배치 기억: 순서 조작을 기억에 반영하고, 방송을 재개한 채널을 기억한 순서로 되돌린다.
+  // 현재 배치 기억: 순서 조작을 기억에 반영하고, 기억된 채널을 방송 상태에 맞춘다
+  // (오프라인이면 복귀 대기로 내리고, 방송을 재개하면 기억한 순서로 되돌린다).
   // 갱신 경로(자동·수동·채팅 뷰·초기 로드)가 여러 곳이라 전환 시점마다 끼워 넣지 않고
   // 채널 상태를 보고 한 곳에서 처리한다
   useEffect(() => {
@@ -159,10 +160,10 @@ export default function ControlButtonGroup({ fullscreen }) {
     const synced = syncPinnedOrder(pinnedPlacement, channels);
     if (synced !== pinnedPlacement) setPinnedPlacement(synced);
 
-    const restored = restorePinned(channels, synced);
-    if (restored !== channels) {
-      setChannels((prev) => restorePinned(prev, synced));
-      window.localStorage.setItem("channels", JSON.stringify(toStoredChannels(restored)));
+    const applied = applyPinned(channels, synced);
+    if (applied !== channels) {
+      setChannels((prev) => applyPinned(prev, synced));
+      window.localStorage.setItem("channels", JSON.stringify(toStoredChannels(applied)));
     }
   }, [channels, pinnedPlacement, setChannels, setPinnedPlacement]);
 
